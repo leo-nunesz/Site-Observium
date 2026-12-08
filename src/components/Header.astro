@@ -1,0 +1,71 @@
+---
+import Logo from './Logo.astro';
+import site from '../data/site.json';
+import { menuPublico } from '../lib/menu';
+const { atual = '' } = Astro.props;
+const itens = menuPublico();
+const naSecao = (href: string) => atual === href || atual.startsWith(href + '/');
+const chevron = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+---
+<header class="cabecalho">
+  <div class="container cab-linha">
+    <a class="marca" href="/" aria-label={`${site.nome}, página inicial`}>
+      <Logo />
+      {!site.logo && <div><div class="marca-nome">{site.nome}</div><div class="marca-desc">{site.descricao_curta}</div></div>}
+    </a>
+    <button type="button" class="menu-botao" data-menu-botao aria-expanded="false" aria-controls="menu-principal">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+        <line class="l1" x1="4" y1="7" x2="20" y2="7" /><line class="l2" x1="4" y1="12" x2="20" y2="12" /><line class="l3" x1="4" y1="17" x2="20" y2="17" />
+      </svg>
+      <span data-menu-rotulo>Menu</span>
+    </button>
+    <nav id="menu-principal" class="menu-painel" aria-label="Principal">
+      <div class="menu-interno">
+        <ul class="nav-lista">
+          {itens.map((i, n) => {
+            const aberto = naSecao(i.href) && (i.filhos?.length ?? 0) > 0;
+            return (
+              <li class={`nav-item${aberto ? ' aberto' : ''}`} style={`--i:${n}`}>
+                <a href={i.href} aria-current={naSecao(i.href) ? 'page' : undefined}>{i.nome}</a>
+                {i.filhos && i.filhos.length > 0 && (<>
+                  <button type="button" class="sub-toggle" data-sub-toggle aria-expanded={aberto ? 'true' : 'false'} aria-label={`Mostrar páginas de ${i.nome}`} set:html={chevron} />
+                  <div class="sub-caixa">
+                    <ul class="sub">{i.filhos.map((f) => <li><a href={f.href} aria-current={atual === f.href || atual.startsWith(f.href + '/') ? 'page' : undefined}>{f.nome}</a></li>)}</ul>
+                  </div>
+                </>)}
+              </li>
+            );
+          })}
+        </ul>
+        <form class="busca-cab" action="/busca" role="search" aria-label="Busca rápida">
+          <label class="sr-only" for="q-cab">Buscar no portal</label>
+          <input id="q-cab" name="q" type="search" placeholder="Buscar no portal" autocomplete="off" />
+          <button type="submit" aria-label="Buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+        </form>
+      </div>
+    </nav>
+  </div>
+</header>
+<script>
+  const botao = document.querySelector<HTMLButtonElement>('[data-menu-botao]');
+  const painel = document.getElementById('menu-principal');
+  const rotulo = document.querySelector<HTMLElement>('[data-menu-rotulo]');
+  if (botao && painel) {
+    const definir = (abrir: boolean) => {
+      painel.classList.toggle('aberto', abrir);
+      botao.setAttribute('aria-expanded', String(abrir));
+      if (rotulo) rotulo.textContent = abrir ? 'Fechar' : 'Menu';
+    };
+    botao.addEventListener('click', () => definir(!painel.classList.contains('aberto')));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && painel.classList.contains('aberto')) { definir(false); botao.focus(); }
+    });
+    window.matchMedia('(min-width: 901px)').addEventListener('change', (e) => { if (e.matches) definir(false); });
+    document.querySelectorAll<HTMLButtonElement>('[data-sub-toggle]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const item = b.closest('.nav-item');
+        if (item) b.setAttribute('aria-expanded', String(item.classList.toggle('aberto')));
+      })
+    );
+  }
+</script>

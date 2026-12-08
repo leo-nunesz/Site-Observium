@@ -1,153 +1,87 @@
-# Observium UFRJ — Novo Portal Institucional
+# Observium UFRJ — portal
 
-Portal oficial do **Observatório de Vigilância e Uso de Medicamentos da Faculdade de Farmácia da Universidade Federal do Rio de Janeiro (UFRJ)**.
+Portal do Observatório de Vigilância e Uso de Medicamentos da Faculdade de Farmácia da UFRJ.
 
----
+**Estado atual: Fases 2 e 3 concluídas (todas as páginas públicas) e parte da Fase 4 (busca, RSS, agendamento).** Já existem: projeto Astro 7, modelo de conteúdo validado,
+painel de edição (Pages CMS) configurado, regra de publicação testada, CI, cabeçalho com menu para celular,
+lista de alertas com filtros, página de alerta, página de artigo, Boletim (lista, edição, PDF), Recomendações, O Observium (quem somos, equipe, linhas, corpo editorial), Publicações (com busca por autor e título), Mídia e eventos (entrevistas, eventos, podcast), busca geral, páginas legais e Contato. A publicação
+na Cloudflare (Fase 6), a migração do conteúdo do site antigo e os recursos dinâmicos que dependem de decisões
+(`docs/DINAMICO.md`) ainda **não** foram feitos. Veja `docs/DECISOES.md`.
 
-## 🏛️ Sobre o Projeto
+## Como rodar
 
-O Observium reúne esforços de ensino, pesquisa e extensão na Faculdade de Farmácia da UFRJ, atuando como um centro de referência em:
-- **Farmacovigilância e Farmacoepidemiologia**
-- **Segurança do Paciente e Uso Racional de Medicamentos**
-- **Políticas e Gestão da Assistência Farmacêutica no SUS**
+Requisito: Node.js 22.23.4 ou mais novo.
 
-Este projeto é um rebranding e modernização do portal institucional, priorizando performance, acessibilidade, custo zero de infraestrutura e facilidade de atualização por colaboradores e docentes sem conhecimento técnico de programação.
-
----
-
-## 🚀 Arquitetura Tecnológica
-
-- **Framework:** [Astro 5](https://astro.build/) com geração de páginas estáticas (SSG)
-- **Content Engine:** Astro Content Collections com validação rigorosa via schemas [Zod](https://zod.dev/)
-- **Painel Administrativo:** [Pages CMS](https://pagescms.org/) (interface visual conectada ao GitHub)
-- **Mecanismo de Busca:** [Pagefind](https://pagefind.app/) (busca textual estática de alta performance)
-- **Hospedagem & CDN:** [Cloudflare Pages](https://pages.cloudflare.com/) (100% gratuito com deploys automáticos)
-- **Controle de Versão:** [GitHub](https://github.com/)
-
----
-
-## 📁 Estrutura do Projeto
-
-```
-Observium/
-├── .pages.yml                  # Configuração dos formulários do Pages CMS
-├── astro.config.mjs            # Configuração do Astro e Sitemap
-├── package.json                # Dependências e scripts npm
-├── tsconfig.json               # Configuração TypeScript
-│
-├── public/                     # Arquivos estáticos servidos diretamente
-│   ├── images/                 # Logotipos institucionais e fotos
-│   ├── documents/              # PDFs de boletins e alertas anuais
-│   └── robots.txt              # Diretrizes para indexadores de busca
-│
-├── src/
-│   ├── content.config.ts       # Definição e schemas das coleções de dados
-│   ├── content/                # Arquivos de conteúdo em Markdown
-│   │   ├── alertas/            # Alertas regulatórios e comunicados de segurança
-│   │   ├── artigos/            # Artigos institucionais e editoriais
-│   │   ├── boletins/           # Edições periódicas do Boletim Observium
-│   │   ├── equipe/             # Perfis do corpo docente e pesquisadores
-│   │   ├── entrevistas/        # Entrevistas, vídeos e coberturas
-│   │   ├── eventos/            # Eventos e conferências
-│   │   ├── producao-tecnica/   # Manuais, livros e relatórios técnicos
-│   │   ├── publicacoes/        # Artigos científicos publicados em periódicos
-│   │   └── recomendacoes/      # Recomendações bibliográficas curadas
-│   │
-│   ├── layouts/
-│   │   └── BaseLayout.astro    # Layout padrão (Header, Footer, SEO, Fonts)
-│   ├── components/             # Componentes modulares reutilizáveis
-│   ├── pages/                  # Rotas e páginas do portal
-│   ├── styles/
-│   │   └── global.css          # Estilos institucionais (Azul UFRJ e Branco)
-│   └── utils/
-│       ├── content.ts          # Helpers para consulta e filtros de conteúdo
-│       └── date.ts             # Formatadores de data em português (pt-BR)
-```
-
----
-
-## 💻 Como Executar Localmente
-
-### Pré-requisitos
-- **Node.js** (versão 20 ou superior recomendada)
-- **Git**
-
-### 1. Clonar o repositório
-```bash
-git clone https://github.com/SEU-USUARIO/observium-ufrj.git
-cd observium-ufrj
-```
-
-### 2. Instalar dependências
 ```bash
 npm install
+npm run dev            # site local em http://localhost:4321 (só conteúdo publicado)
+npm run dev:preview    # igual, mas mostra rascunhos com selo de status
+npm run build          # gera o site em dist/
+npm test               # testes das regras de publicação
+npm run test:rascunhos # prova que rascunhos NÃO vão para o site
+npm run test:paginas   # constrói com conteúdo fictício e testa páginas, filtros, busca, RSS, links e acessibilidade (axe)
+npm run check          # tipos e validação do conteúdo
 ```
 
-### 3. Iniciar servidor de desenvolvimento
-```bash
-npm run dev
+## Como o conteúdo funciona
+
+- Todo conteúdo é um arquivo em `src/content/<coleção>/` (ou `src/data/site.json`).
+- O painel visual (Pages CMS) edita esses arquivos; quem edita **não precisa** mexer em Markdown nem em código.
+- Só aparece no site o que tem situação **Publicado** e data de publicação já chegada.
+  Rascunho fica guardado, mas invisível.
+- Se um item "Publicado" estiver sem campo obrigatório, o build falha com mensagem em português.
+
+## Como publicar uma alteração
+
+Não há etapa de revisão no painel: **quem salva como "Publicado" atualiza o site**. O passo a passo:
+
+1. Quem edita usa o painel (Pages CMS) e salva. Cada salvamento é registrado no GitHub, com o nome de quem editou.
+2. O GitHub roda os testes (`ci.yml`). Depois de configurada a Cloudflare, também publica o site em poucos minutos (`publicar.yml`, que fica desligado até existir a variável `PUBLICAR_ATIVO = true`).
+3. Se algo estiver errado (por exemplo, um item "Publicado" sem campo obrigatório), os testes falham e **o site no ar não muda**. O administrador recebe o aviso de falha do GitHub e a mensagem diz qual campo falta.
+
+Para esconder algo, mude a situação para **Rascunho**. Detalhes em `docs/DECISOES.md`. Guia para editores: `docs/GUIA-EDITORES.md`.
+
+## Estrutura
+
 ```
-O site estará disponível em `http://localhost:4321`.
-
-### 4. Compilar versão de produção com Pagefind
-```bash
-npm run build
+.pages.yml              painel do Pages CMS (campos em português)
+src/content.config.ts   modelo de conteúdo (campos, regras, obrigatoriedade)
+src/content/            conteúdo (um arquivo por registro)
+src/data/site.json      informações institucionais (contato, redes, avisos)
+src/lib/status.ts       regra de publicação (testada)
+src/layouts, components, pages, styles
+scripts/ tests/         testes de segurança editorial
+docs/                   decisões, guia de editores
+.github/workflows/      validação automática
 ```
 
-### 5. Pré-visualizar a versão de produção (com busca funcional)
-```bash
-npm run preview
-```
+## Regra de ouro ao mudar o modelo
 
----
+Os nomes dos campos em `src/content.config.ts` e em `.pages.yml` precisam ser **iguais**.
+Ao salvar, o Pages CMS reescreve o arquivo só com os campos que conhece: um campo existente no
+conteúdo mas ausente no `.pages.yml` seria apagado.
 
-## 📝 Como Atualizar Conteúdos via Pages CMS (Sem Programação)
+## Como uma página nova entra no menu
 
-Colaboradores, professores e alunos extensionistas podem cadastrar e editar conteúdos sem precisar mexer em código:
+O menu vive em `src/lib/menu.ts`. Cada item tem `pronto: false` até a página existir; itens não prontos
+**não aparecem** (nem no desktop, nem no celular), para não haver link quebrado. Ao concluir uma página,
+troque para `pronto: true`. Um teste garante que nenhuma página não pronta apareça no menu.
 
-1. Acesse **[app.pagescms.org](https://app.pagescms.org/)**;
-2. Faça login com sua conta do **GitHub**;
-3. Selecione o repositório do **Observium**;
-4. No menu lateral, você verá todas as seções organizadas em português:
-   - **Artigos do Portal**
-   - **Boletins Observium**
-   - **Alertas Terapêuticos**
-   - **Artigos Científicos da Equipe**
-   - **Produção Técnica**
-   - **Recomendações Bibliográficas**
-   - **Entrevistas e Mídia**
-   - **Equipe do Observium**
-5. Clique em **"Novo"** para criar um novo registro ou clique em um item existente para editar;
-6. Preencha os campos nos formulários intuitivos e selecione o status editorial:
-   - `rascunho`: O conteúdo fica salvo no sistema, mas **não aparece publicamente no site**.
-   - `em-revisao`: Aguardando revisão pelos coordenadores.
-   - `publicado`: O conteúdo é compilado e publicado no portal.
-7. Clique em **Salvar**. O Cloudflare Pages detectará a alteração e republicará o site automaticamente em cerca de 2 minutos.
+## Filtros de alertas
 
----
+A lista (`/conteudo/alertas`) é gerada no build com todos os alertas publicados. No navegador, um pequeno
+script filtra por ano, país, autoridade e medicamento (sem acento e sem diferenciar maiúsculas), ordena,
+pagina de 20 em 20 e guarda os filtros no endereço (o link filtrado pode ser compartilhado). Sem JavaScript,
+a lista completa continua visível e legível. A lógica está em `src/lib/filtro-alertas.ts` e é testada.
 
-## 🎨 Identidade Visual e Acessibilidade
+## Boletim
 
-O projeto utiliza rigorosamente a identidade institucional da **Universidade Federal do Rio de Janeiro**:
-- **Cor Primária:** Azul UFRJ Oficial (`#003366`, Pantone 654C)
-- **Cor de Fundo:** Branco Puro (`#FFFFFF`) e Superfícies Neutras (`#F8FAFC`)
-- **Tipografia:** Montserrat (títulos institucionais) e Inter (corpo de texto de alta legibilidade)
-- **Acessibilidade:** Padrões WCAG 2.1 AA, skip navigation links, contraste aprovado e navegação por teclado.
+- A **edição atual** é a edição *regular* publicada mais recente (edições *especiais*, como a série COVID-19, ficam num grupo próprio).
+- A lista agrupa as edições anteriores por ano. Cada edição tem página própria com leitura e download do PDF, as matérias vinculadas (só as publicadas) e links para a edição anterior e a próxima.
+- Para publicar uma nova edição pelo painel: **Boletins → Novo**, preencha título, data, capa e **PDF** (obrigatório), vincule as matérias e mude a situação. A página inicial passa a destacar a nova edição sozinha.
+- Lógica em `src/lib/boletins.ts` (testada).
 
----
-
-## ☁️ Publicação no Cloudflare Pages (100% Gratuito)
-
-1. Conecte sua conta do Cloudflare ao repositório no GitHub;
-2. Crie um novo projeto no **Cloudflare Pages**;
-3. Configure os parâmetros de build:
-   - **Framework preset:** `Astro`
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. Clique em **Deploy**. A cada novo commit ou publicação no Pages CMS, o Cloudflare atualizará o site automaticamente.
-
----
-
-## 📄 Licença
-Conteúdo institucional e acadêmico sob licença [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-Desenvolvido para a Faculdade de Farmácia da Universidade Federal do Rio de Janeiro.
+## Busca, RSS e agendamento
+- `npm run build` gera o site e, em seguida, o índice de busca (Pagefind). Em `npm run dev` a busca não tem índice: ela funciona no site gerado (`npm run build && npm run preview`).
+- Feeds: `/conteudo/boletim/rss.xml` e `/conteudo/alertas/rss.xml`.
+- O fluxo `.github/workflows/publicar.yml` publica quando algo entra na `main` e todo dia às 03:00 UTC, para liberar conteúdo agendado.

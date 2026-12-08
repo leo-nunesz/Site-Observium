@@ -1,0 +1,17 @@
+/* Identidade visual: Azul UFRJ #003366 (Manual de Identidade Visual da UFRJ, 2022).
+   Demais cores provisórias: validar contraste WCAG AA na revisão final. */
+:root {
+  --azul: #003366;
+  --azul-escuro: #00224a;
+  --azul-claro: #e8eff7;
+  --verde: #1f7a5c;
+  --verde-claro: #e6f4ee;
+  --ambar: #b45309;
+  --texto: #17212e;
+  --texto-suave: #4a5a6e;
+  --linha: #d5e0ec;
+  --branco: #ffffff;
+  --fonte-titulo: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+  --fonte-texto: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  --largura: 1200px;
+}

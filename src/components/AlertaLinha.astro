@@ -1,0 +1,20 @@
+---
+import { slugify, formatarDataCurta, idDeReferencia } from '../lib/texto';
+import { normalizar } from '../lib/filtro-alertas';
+import SeloStatus from './SeloStatus.astro';
+const { entrada, autoridade } = Astro.props;
+const d = entrada.data;
+const data = d.data_autoridade ?? d.data_publicacao;
+const ts = data ? new Date(data).getTime() : 0;
+const ano = data ? new Date(data).getUTCFullYear() : 0;
+const pais = autoridade?.pais ?? 'Não informado';
+const sigla = autoridade ? (autoridade.sigla ?? autoridade.nome) : 'Não informada';
+---
+<tr data-ts={ts} data-ano={ano} data-pais={pais} data-aut={sigla}
+    data-med={d.medicamentos.map((m: string) => normalizar(m)).join('|')} data-titulo={normalizar(d.titulo)}>
+  <td>{formatarDataCurta(data)}</td>
+  <td><a href={`/conteudo/alertas/${slugify(entrada.id)}`}>{d.medicamentos.length ? d.medicamentos.join(', ') : d.titulo}</a> <SeloStatus status={d.status} />
+    {d.medicamentos.length > 0 && <span class="sub-linha">{d.titulo}</span>}</td>
+  <td>{d.resumo}</td>
+  <td class="col-aut">{sigla}<span class="sub-linha">{pais}</span></td>
+</tr>

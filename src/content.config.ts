@@ -1,168 +1,237 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
 
-// Coleção: Artigos editoriais do portal
-const artigos = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/artigos' }),
-  schema: z.object({
-    titulo: z.string(),
-    subtitulo: z.string().optional(),
-    autor: z.string().default('Equipe Observium'),
-    data_publicacao: z.coerce.date(),
-    categoria: z.enum(['Boletim', 'Alerta', 'Institucional', 'Opinião', 'Educação']),
-    imagem_capa: z.string().optional(),
-    resumo: z.string().max(350),
-    palavras_chave: z.array(z.string()).default([]),
-    referencias: z.string().optional(),
-    status: z.enum(['rascunho', 'em-revisao', 'aprovado', 'publicado']).default('rascunho'),
-    destaque: z.boolean().default(false),
-  }),
-});
+/**
+ * MODELO DE CONTEÚDO DO OBSERVIUM
+ * Cada coleção = uma pasta em src/content/<nome>/ com um arquivo .md por registro.
+ * Os nomes de campo (sem acento) são os mesmos do painel (.pages.yml).
+ * Se mudar um campo aqui, mude também no .pages.yml.
+ *
+ * Validação progressiva: rascunhos podem estar incompletos; um item
+ * com status "publicado" precisa dos campos essenciais, senão o build falha
+ * (e o erro aparece no Pull Request, antes de ir ao ar).
+ */
 
-// Coleção: Boletins Observium
-const boletins = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/boletins' }),
-  schema: z.object({
-    numero_edicao: z.number(),
-    titulo: z.string(),
-    apresentacao: z.string(),
-    data_publicacao: z.coerce.date(),
-    imagem_capa: z.string().optional(),
-    arquivo_pdf: z.string().optional(),
-    corpo_editorial: z.array(z.string()).default([
-      'Thiago Botelho Azeredo',
-      'Guacira Corrêa de Matos',
-      'Elisangela Costa Lima'
-    ]),
-    status: z.enum(['rascunho', 'em-revisao', 'aprovado', 'publicado']).default('publicado'),
-    destaque: z.boolean().default(false),
-  }),
-});
+export const STATUS = ['rascunho', 'publicado'] as const;
 
-// Coleção: Alertas Terapêuticos
-const alertas = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/alertas' }),
-  schema: z.object({
-    titulo: z.string(),
-    medicamento: z.string(),
-    autoridade_regulatoria: z.string(),
-    pais: z.string(),
-    data_publicacao: z.coerce.date(),
-    data_atualizacao: z.coerce.date().optional(),
-    ano: z.number(),
-    resumo: z.string(),
-    fonte_oficial: z.string().url().optional().or(z.literal('')),
-    referencias: z.string().optional(),
-    aviso_disclaimer: z.boolean().default(true),
-    status: z.enum(['rascunho', 'em-revisao', 'aprovado', 'publicado']).default('publicado'),
-  }),
-});
+const texto = z.string().trim();
+const lista = z.array(z.string()).default([]);
+const dataOpc = z.coerce.date().optional();
 
-// Coleção: Publicações Científicas (Artigos em Periódicos)
-const publicacoes = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/publicacoes' }),
-  schema: z.object({
-    titulo: z.string(),
-    autores: z.array(z.string()),
-    periodico: z.string(),
-    ano: z.number(),
-    doi: z.string().optional(),
-    link_externo: z.string().url().optional().or(z.literal('')),
-    resumo: z.string().optional(),
-    tipo: z.enum(['artigo-original', 'revisao', 'carta', 'editorial', 'outro']).default('artigo-original'),
-    status: z.enum(['rascunho', 'publicado']).default('publicado'),
-  }),
-});
+/** Campos comuns às coleções editoriais */
+const comum = {
+  status: z.enum(STATUS).default('rascunho'),
+  data_publicacao: dataOpc,
+};
 
-// Coleção: Produção Técnica
-const producaoTecnica = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/producao-tecnica' }),
-  schema: z.object({
-    titulo: z.string(),
-    autores: z.array(z.string()),
-    tipo: z.enum(['livro', 'manual', 'relatorio', 'nota-tecnica', 'posicionamento', 'entrevista', 'outro']),
-    ano: z.number(),
-    editora: z.string().optional(),
-    link_externo: z.string().url().optional().or(z.literal('')),
-    arquivo_pdf: z.string().optional(),
-    resumo: z.string().optional(),
-    status: z.enum(['rascunho', 'publicado']).default('publicado'),
-  }),
-});
+/** Exige campos quando o item está publicado */
+function exigirNaPublicacao<S extends z.ZodObject<any>>(schema: S, campos: (keyof z.infer<S> & string)[]) {
+  return schema.superRefine((d: any, ctx) => {
+    if (d.status !== 'publicado') return;
+    for (const c of campos) {
+      const v = d[c];
+      const vazio = v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+      if (vazio) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [c],
+          message: `Campo obrigatório para publicar: "${c}".`,
+        });
+      }
+    }
+  });
+}
 
-// Coleção: Recomendações Bibliográficas
-const recomendacoes = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/recomendacoes' }),
-  schema: z.object({
-    titulo: z.string(),
-    autores: z.array(z.string()),
-    tipo_material: z.enum(['livro', 'artigo', 'guia', 'manual', 'relatorio', 'outro']),
-    ano: z.number(),
-    editora_periodico: z.string().optional(),
-    doi_link: z.string().url().optional().or(z.literal('')),
-    resumo: z.string().optional(),
-    areas: z.array(z.string()).default([]),
-    status: z.enum(['rascunho', 'publicado']).default('publicado'),
-  }),
-});
+const colecao = <S extends z.ZodType>(pasta: string, schema: S) =>
+  defineCollection({ loader: glob({ pattern: '**/*.md', base: `./src/content/${pasta}` }), schema });
 
-// Coleção: Entrevistas e Eventos
-const entrevistas = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/entrevistas' }),
-  schema: z.object({
-    titulo: z.string(),
-    entrevistado: z.string(),
-    entrevistador: z.string().optional(),
-    descricao: z.string(),
-    data: z.coerce.date(),
-    imagem: z.string().optional(),
-    veiculo: z.string().optional(),
-    link_video: z.string().url().optional().or(z.literal('')),
-    link_externo: z.string().url().optional().or(z.literal('')),
-    status: z.enum(['rascunho', 'publicado']).default('publicado'),
-  }),
-});
+const artigos = colecao(
+  'artigos',
+  exigirNaPublicacao(
+    z.object({
+      ...comum,
+      titulo: texto,
+      subtitulo: texto.optional(),
+      autores: lista,
+      categoria: z.enum(['materia_boletim', 'covid_19', 'divulgacao', 'noticia']).default('divulgacao'),
+      imagem_capa: z.string().optional(),
+      imagem_alt: texto.optional(),
+      resumo: texto.optional(),
+      palavras_chave: lista,
+      referencias: lista,
+      destaque: z.boolean().default(false),
+    }),
+    ['titulo', 'data_publicacao', 'resumo']
+  )
+);
 
-// Coleção: Eventos
-const eventos = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/eventos' }),
-  schema: z.object({
-    titulo: z.string(),
-    descricao: z.string(),
-    data_inicio: z.coerce.date(),
-    data_fim: z.coerce.date().optional(),
-    local: z.string().optional(),
-    modalidade: z.enum(['presencial', 'online', 'hibrido']).default('online'),
-    link_inscricao: z.string().url().optional().or(z.literal('')),
-    imagem: z.string().optional(),
-    status: z.enum(['rascunho', 'publicado']).default('publicado'),
-  }),
-});
+const boletins = colecao(
+  'boletins',
+  exigirNaPublicacao(
+    z.object({
+      ...comum,
+      titulo: texto,
+      edicao: texto.optional(),
+      tipo: z.enum(['regular', 'especial']).default('regular'),
+      apresentacao: texto.optional(),
+      capa: z.string().optional(),
+      capa_alt: texto.optional(),
+      pdf: z.string().optional(),
+      materias: lista, // caminhos de artigos (campo "reference" do Pages CMS)
+    }),
+    ['titulo', 'data_publicacao', 'pdf']
+  )
+);
 
-// Coleção: Equipe do Observium
-const equipe = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/equipe' }),
-  schema: z.object({
-    nome: z.string(),
-    cargo: z.string(),
-    titulacao: z.string(),
-    area_atuacao: z.array(z.string()),
-    foto: z.string().optional(),
-    lattes: z.string().url().optional().or(z.literal('')),
-    email: z.string().optional(),
-    ordem: z.number().default(99),
-    ativo: z.boolean().default(true),
-  }),
-});
+const autoridades = colecao(
+  'autoridades',
+  z.object({
+    nome: texto,
+    sigla: texto.optional(),
+    pais: texto,
+    ambito: z.enum(['nacional', 'supranacional']).default('nacional'),
+    site: z.url().optional(),
+  })
+);
+
+const alertas = colecao(
+  'alertas',
+  exigirNaPublicacao(
+    z.object({
+      ...comum,
+      titulo: texto,
+      medicamentos: lista,
+      autoridade: z.string().optional(), // caminho de uma autoridade
+      data_autoridade: dataOpc, // data em que a autoridade publicou
+      data_atualizacao: dataOpc,
+      resumo: texto.optional(),
+      fonte_oficial: z.url().optional(),
+      referencias: lista,
+    }),
+    ['titulo', 'medicamentos', 'autoridade', 'data_autoridade', 'resumo', 'fonte_oficial']
+  )
+);
+
+const alertasConsolidados = colecao(
+  'alertas-consolidados',
+  exigirNaPublicacao(
+    z.object({ status: z.enum(STATUS).default('rascunho'), ano: z.number().int(), pdf: z.string().optional(), observacao: texto.optional(), data_publicacao: dataOpc }),
+    ['ano', 'pdf']
+  )
+);
+
+const publicacoes = colecao(
+  'publicacoes-cientificas',
+  exigirNaPublicacao(
+    z.object({
+      status: z.enum(STATUS).default('rascunho'),
+      data_publicacao: dataOpc,
+      titulo: texto,
+      autores: lista,
+      periodico: texto.optional(),
+      ano: z.number().int().optional(),
+      doi: z.string().optional(),
+      link: z.url().optional(),
+      resumo: texto.optional(),
+      citacao_original: texto.optional(), // texto como estava no site antigo, para conferência
+    }),
+    ['titulo', 'autores', 'periodico', 'ano']
+  )
+);
+
+const producaoTecnica = colecao(
+  'producao-tecnica',
+  exigirNaPublicacao(
+    z.object({
+      status: z.enum(STATUS).default('rascunho'),
+      data_publicacao: dataOpc,
+      titulo: texto,
+      tipo: z.enum(['manual', 'guia', 'material_didatico', 'entrevista', 'outro']).default('outro'),
+      autores: lista,
+      ano: z.number().int().optional(),
+      descricao: texto.optional(),
+      link: z.url().optional(),
+      pdf: z.string().optional(),
+    }),
+    ['titulo', 'ano']
+  )
+);
+
+const recomendacoes = colecao(
+  'recomendacoes',
+  exigirNaPublicacao(
+    z.object({ ...comum, titulo: texto, referencia: texto.optional(), link: z.url().optional(), capa: z.string().optional(), capa_alt: texto.optional() }),
+    ['titulo', 'data_publicacao', 'referencia']
+  )
+);
+
+const midia = {
+  ...comum,
+  titulo: texto,
+  descricao: texto.optional(),
+  participantes: lista,
+  data: dataOpc,
+  imagem: z.string().optional(),
+  imagem_alt: texto.optional(),
+  link: z.url().optional(),
+  embed_url: z.url().optional(), // link de incorporação (YouTube, plataforma de podcast)
+};
+const entrevistas = colecao('entrevistas', exigirNaPublicacao(z.object(midia), ['titulo', 'data', 'data_publicacao']));
+const eventos = colecao('eventos', exigirNaPublicacao(z.object({ ...midia, local: texto.optional() }), ['titulo', 'data', 'data_publicacao']));
+const podcasts = colecao('podcasts', exigirNaPublicacao(z.object(midia), ['titulo', 'data', 'data_publicacao']));
+
+const equipe = colecao(
+  'equipe',
+  exigirNaPublicacao(
+    z.object({
+      status: z.enum(STATUS).default('rascunho'),
+      data_publicacao: dataOpc,
+      nome: texto,
+      vinculo: texto.optional(), // texto livre, como no site antigo (ex.: "Docente, Faculdade de Farmácia")
+      minibio: texto.optional(),
+      lattes_id: z.string().regex(/^\d{16}$/, 'O ID Lattes tem 16 números.').optional(),
+      foto: z.string().optional(),
+      foto_alt: texto.optional(),
+      grupos: z.array(z.enum(['equipe_permanente', 'corpo_editorial', 'edicao_grafica'])).default([]),
+      ordem: z.number().int().default(100),
+    }),
+    ['nome', 'grupos']
+  )
+);
+
+const linhas = colecao(
+  'linhas-de-pesquisa',
+  exigirNaPublicacao(z.object({ status: z.enum(STATUS).default('rascunho'), data_publicacao: dataOpc, titulo: texto, resumo: texto.optional(), ordem: z.number().int().default(100) }), ['titulo', 'resumo'])
+);
+
+const linksUteis = colecao(
+  'links-uteis',
+  exigirNaPublicacao(
+    z.object({ status: z.enum(STATUS).default('rascunho'), data_publicacao: dataOpc, nome: texto, url: z.url().optional(), ambito: z.enum(['nacional', 'internacional']).default('nacional'), ordem: z.number().int().default(100), verificado_em: dataOpc }),
+    ['nome', 'url']
+  )
+);
+
+const paginas = colecao(
+  'paginas',
+  z.object({ status: z.enum(STATUS).default('rascunho'), data_publicacao: dataOpc, titulo: texto, resumo: texto.optional() })
+);
 
 export const collections = {
   artigos,
   boletins,
+  autoridades,
   alertas,
-  publicacoes,
+  'alertas-consolidados': alertasConsolidados,
+  'publicacoes-cientificas': publicacoes,
   'producao-tecnica': producaoTecnica,
   recomendacoes,
   entrevistas,
   eventos,
+  podcasts,
   equipe,
+  'linhas-de-pesquisa': linhas,
+  'links-uteis': linksUteis,
+  paginas,
 };

@@ -1,0 +1,10 @@
+---
+import MidiaDetalhe from '../../../components/MidiaDetalhe.astro';
+import { publicados } from '../../../lib/conteudo';
+import { slugify } from '../../../lib/texto';
+export async function getStaticPaths() {
+  return (await publicados('entrevistas')).map((entrada) => ({ params: { slug: slugify(entrada.id) }, props: { entrada } }));
+}
+const { entrada } = Astro.props;
+---
+<MidiaDetalhe entrada={entrada} secao="Entrevistas" base="/midia-e-eventos/entrevistas" tipoBusca="Entrevista" />

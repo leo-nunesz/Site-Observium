@@ -1,0 +1,17 @@
+---
+import { slugify, formatarData } from '../lib/texto';
+import SeloStatus from './SeloStatus.astro';
+const { entrada } = Astro.props;
+const d = entrada.data;
+const href = `/conteudo/boletim/${slugify(entrada.id)}`;
+const rotulo = [d.edicao, formatarData(d.data_publicacao)].filter(Boolean).join(', ');
+---
+<article class="cartao-boletim">
+  <a class="capa-mini" href={href} aria-hidden="true" tabindex="-1">
+    {d.capa ? <img src={d.capa} alt="" loading="lazy" decoding="async" /> : <span class="sem-capa">Boletim</span>}
+  </a>
+  <div>
+    <h3><a href={href}>{d.titulo}</a></h3>
+    <p class="suave" style="margin:4px 0 0">{rotulo} <SeloStatus status={d.status} /></p>
+  </div>
+</article>

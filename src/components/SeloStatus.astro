@@ -1,0 +1,6 @@
+---
+import { ROTULO_STATUS } from '../lib/status';
+import { MODO_PREVIEW } from '../lib/conteudo';
+const { status } = Astro.props;
+---
+{MODO_PREVIEW && status !== 'publicado' && <span class="selo selo-status">{ROTULO_STATUS[status as keyof typeof ROTULO_STATUS] ?? status}</span>}

@@ -1,0 +1,24 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Migalhas from './Migalhas.astro';
+import SeloStatus from './SeloStatus.astro';
+import { ehPublico } from '../lib/status';
+import { MODO_PREVIEW } from '../lib/conteudo';
+/** Página de texto editável pelo painel (coleção "Páginas institucionais"). O <slot> é o texto padrão, usado se a página ainda não foi publicada. */
+const { id, titulo, secao, secaoHref, descricao, tipoBusca = 'Página' } = Astro.props;
+const e = await getEntry('paginas', id);
+const publica = !!e && ehPublico(e.data as any, { preview: MODO_PREVIEW });
+const Conteudo = publica ? (await render(e!)).Content : null;
+const tituloFinal = publica ? e!.data.titulo : titulo;
+const migalhas = [{ nome: 'Início', href: '/' }, ...(secao ? [{ nome: secao, href: secaoHref }] : []), { nome: tituloFinal }];
+---
+<BaseLayout titulo={tituloFinal} descricao={descricao} tipoBusca={tipoBusca}>
+  <section class="topo-pagina"><div class="container">
+    <Migalhas itens={migalhas} />
+    <h1>{tituloFinal} {publica && <SeloStatus status={e!.data.status} />}</h1>
+  </div></section>
+  <section class="secao"><div class="container">
+    {Conteudo ? <div class="prosa"><Conteudo /></div> : <div class="prosa"><slot /></div>}
+  </div></section>
+</BaseLayout>

@@ -1,0 +1,23 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Migalhas from '../../components/Migalhas.astro';
+import SeloStatus from '../../components/SeloStatus.astro';
+import { publicados } from '../../lib/conteudo';
+const linhas = (await publicados('linhas-de-pesquisa')).sort((a, b) => a.data.ordem - b.data.ordem || a.data.titulo.localeCompare(b.data.titulo, 'pt-BR'));
+const comTexto = await Promise.all(linhas.map(async (l) => ({ l, Texto: (await render(l)).Content, tem: !!l.body?.trim() })));
+---
+<BaseLayout titulo="Linhas de pesquisa" descricao="As linhas de pesquisa que orientam o trabalho do Observium." tipoBusca="Página">
+  <section class="topo-pagina"><div class="container">
+    <Migalhas itens={[{ nome: 'O Observium', href: '/o-observium' }, { nome: 'Linhas de pesquisa' }]} />
+    <h1>Linhas de pesquisa</h1><p class="intro">Os temas que orientam o trabalho do observatório.</p>
+  </div></section>
+  <section class="secao"><div class="container">
+    {comTexto.length === 0 ? <p class="nada">Linhas de pesquisa em preparação.</p>
+      : <div class="grade-cartoes" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">{comTexto.map(({ l, Texto, tem }) => (
+          <article class="cartao"><h2 style="font-size:21px">{l.data.titulo} <SeloStatus status={l.data.status} /></h2>
+            {l.data.resumo && <p>{l.data.resumo}</p>}
+            {tem && <details><summary style="cursor:pointer;font:600 14px var(--fonte-titulo);color:var(--azul)">Saiba mais</summary><div class="prosa" style="font-size:17px"><Texto /></div></details>}
+          </article>))}</div>}
+  </div></section>
+</BaseLayout>

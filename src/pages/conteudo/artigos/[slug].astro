@@ -1,0 +1,64 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Migalhas from '../../../components/Migalhas.astro';
+import SeloStatus from '../../../components/SeloStatus.astro';
+import AvisoInformativo from '../../../components/AvisoInformativo.astro';
+import { publicados, porDataDesc } from '../../../lib/conteudo';
+import { slugify, formatarData, idDeReferencia } from '../../../lib/texto';
+import { relacionados, ROTULO_CATEGORIA } from '../../../lib/relacionados';
+
+export async function getStaticPaths() {
+  const artigos = await publicados('artigos');
+  const boletins = await publicados('boletins');
+  return artigos.map((entrada) => ({
+    params: { slug: slugify(entrada.id) },
+    props: {
+      entrada,
+      boletim: boletins.find((b) => b.data.materias.some((m) => idDeReferencia(m) === entrada.id)),
+      outros: relacionados(
+        { id: entrada.id, palavras: entrada.data.palavras_chave, categoria: entrada.data.categoria },
+        porDataDesc(artigos).map((a) => ({ id: a.id, palavras: a.data.palavras_chave, categoria: a.data.categoria, titulo: a.data.titulo })),
+      ),
+    },
+  }));
+}
+const { entrada, boletim, outros } = Astro.props;
+const { Content } = await render(entrada);
+const d = entrada.data;
+const jsonld = {
+  '@context': 'https://schema.org', '@type': 'Article', headline: d.titulo, description: d.resumo,
+  datePublished: d.data_publicacao ? new Date(d.data_publicacao).toISOString() : undefined,
+  author: d.autores.map((n) => ({ '@type': 'Person', name: n })),
+  image: d.imagem_capa ? new URL(d.imagem_capa, Astro.site).href : undefined,
+  publisher: { '@type': 'Organization', name: 'Observium' },
+};
+---
+<BaseLayout titulo={d.titulo} descricao={d.resumo} imagem={d.imagem_capa} tipo="article" tipoBusca="Artigo" jsonld={jsonld}>
+  <article class="secao"><div class="container">
+    <Migalhas itens={[{ nome: 'Conteúdo', href: '/conteudo' }, { nome: 'Artigos e matérias', href: '/conteudo/artigos' }, { nome: d.titulo }]} />
+    <div class="art-grade">
+      <div>
+        <span class="selo">{ROTULO_CATEGORIA[d.categoria]}</span> <SeloStatus status={d.status} />
+        <h1>{d.titulo}</h1>
+        {d.subtitulo && <p class="art-sub">{d.subtitulo}</p>}
+        {d.imagem_capa && <figure class="capa"><img src={d.imagem_capa} alt={d.imagem_alt ?? ''} />{d.imagem_alt && <figcaption>{d.imagem_alt}</figcaption>}</figure>}
+        <div class="prosa"><Content /></div>
+        {d.referencias.length > 0 && <section class="prosa"><h2>Referências</h2><ol>{d.referencias.map((r) => <li>{r}</li>)}</ol></section>}
+        {d.palavras_chave.length > 0 && <p class="suave" style="margin-top:28px">Palavras-chave: {d.palavras_chave.map((p) => <span class="chip" style="margin-left:6px">{p}</span>)}</p>}
+        <div style="margin-top:28px"><AvisoInformativo /></div>
+      </div>
+      <aside class="ficha" aria-label="Informações da matéria">
+        <dl style="margin:0">
+          {d.autores.length > 0 && <><dt>Autores</dt><dd>{d.autores.join(', ')}</dd></>}
+          {d.data_publicacao && <><dt>Publicado em</dt><dd>{formatarData(d.data_publicacao)}</dd></>}
+          <dt>Categoria</dt><dd>{ROTULO_CATEGORIA[d.categoria]}</dd>
+        </dl>
+        {boletim && <p class="suave" style="margin:0 0 14px">Matéria da edição <a href={`/conteudo/boletim/${slugify(boletim.id)}`}>{boletim.data.titulo}</a>.</p>}
+        {boletim?.data.pdf && <a class="btn btn-azul" href={boletim.data.pdf} style="display:block;text-align:center">Baixar o PDF da edição</a>}
+      </aside>
+    </div>
+    {outros.length > 0 && <section class="relacionados"><h2 style="font-size:24px;margin-bottom:6px">Leia também</h2>
+      <ul class="lista-linhas">{outros.map((o) => <li><a href={`/conteudo/artigos/${slugify(o.id)}`}>{o.titulo}</a></li>)}</ul></section>}
+  </div></article>
+</BaseLayout>

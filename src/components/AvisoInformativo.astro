@@ -1,0 +1,5 @@
+---
+import site from '../data/site.json';
+const { alertas = false } = Astro.props;
+---
+<p class="aviso"><strong>Aviso.</strong> {alertas ? site.aviso_alertas : site.aviso_informativo}</p>

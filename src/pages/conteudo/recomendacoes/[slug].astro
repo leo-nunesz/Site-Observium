@@ -1,0 +1,28 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Migalhas from '../../../components/Migalhas.astro';
+import SeloStatus from '../../../components/SeloStatus.astro';
+import AvisoInformativo from '../../../components/AvisoInformativo.astro';
+import { publicados } from '../../../lib/conteudo';
+import { slugify, formatarData } from '../../../lib/texto';
+export async function getStaticPaths() {
+  return (await publicados('recomendacoes')).map((entrada) => ({ params: { slug: slugify(entrada.id) }, props: { entrada } }));
+}
+const { entrada } = Astro.props;
+const { Content } = await render(entrada);
+const d = entrada.data;
+---
+<BaseLayout titulo={d.titulo} descricao={d.referencia} imagem={d.capa} tipo="article" tipoBusca="Recomendação">
+  <article class="secao"><div class="container">
+    <Migalhas itens={[{ nome: 'Conteúdo', href: '/conteudo' }, { nome: 'Recomendações bibliográficas', href: '/conteudo/recomendacoes' }, { nome: d.titulo }]} />
+    <div class="artigo" style="margin:0"><SeloStatus status={d.status} />
+      <h1>{d.titulo}</h1><p class="suave">{formatarData(d.data_publicacao)}</p>
+      {d.capa && <figure class="capa"><img src={d.capa} alt={d.capa_alt ?? ''} loading="lazy" decoding="async" /></figure>}
+      {d.referencia && <p class="art-sub">{d.referencia}</p>}
+      <div class="prosa"><Content /></div>
+      {d.link && <p><a class="btn btn-azul" href={d.link} rel="noopener">Acessar o material</a></p>}
+      <AvisoInformativo />
+    </div>
+  </div></article>
+</BaseLayout>

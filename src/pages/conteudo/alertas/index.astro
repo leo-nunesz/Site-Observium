@@ -1,220 +1,149 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import { getAlertasPublicados } from '../../../utils/content';
-import { formatarData } from '../../../utils/date';
+import Migalhas from '../../../components/Migalhas.astro';
+import AlertaLinha from '../../../components/AlertaLinha.astro';
+import AvisoInformativo from '../../../components/AvisoInformativo.astro';
+import { publicados, porDataDesc } from '../../../lib/conteudo';
+import { idDeReferencia } from '../../../lib/texto';
 
-const alertas = await getAlertasPublicados();
+const auts = new Map((await getCollection('autoridades')).map((a) => [a.id, a.data]));
+const itens = porDataDesc(await publicados('alertas'), 'data_autoridade').map((e) => ({
+  entrada: e,
+  autoridade: auts.get(idDeReferencia(e.data.autoridade) ?? ''),
+}));
+const anos = [...new Set(itens.map((i) => new Date(i.entrada.data.data_autoridade ?? i.entrada.data.data_publicacao ?? 0).getUTCFullYear()).filter(Boolean))].sort((a, b) => b - a);
+const paises = [...new Set(itens.map((i) => i.autoridade?.pais).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+const autoridades = [...new Set(itens.map((i) => i.autoridade && (i.autoridade.sigla ?? i.autoridade.nome)).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+const anoPadrao = anos[0] ? String(anos[0]) : '';
+const anuais = (await publicados('alertas-consolidados')).sort((a, b) => b.data.ano - a.data.ano);
 ---
+<BaseLayout titulo="Alertas terapêuticos" descricao="Comunicados de autoridades regulatórias sobre medicamentos registrados no Brasil, reunidos e resumidos pela equipe do Observium.">
+  <section class="topo-pagina"><div class="container">
+    <Migalhas itens={[{ nome: 'Conteúdo', href: '/conteudo' }, { nome: 'Alertas terapêuticos' }]} />
+    <h1>Alertas terapêuticos</h1>
+    <p class="intro">Comunicados de autoridades regulatórias sobre medicamentos registrados no Brasil, reunidos e resumidos pela equipe do Observium.</p>
+    <AvisoInformativo alertas />
+  </div></section>
 
-<BaseLayout title="Alertas Terapêuticos | Observium UFRJ" description="Base organizada de alertas regulatórios e farmacovigilância sobre medicamentos comercializados no Brasil e no mundo.">
-  <div class="page-header">
-    <div class="container">
-      <span class="badge badge-alert">Farmacovigilância</span>
-      <h1 class="page-title">Alertas Terapêuticos</h1>
-      <p class="page-subtitle">Monitoramento contínuo de decisões e comunicações de segurança emitidas pela ANVISA e agências regulatórias internacionais</p>
-    </div>
-  </div>
-
-  <div class="container page-content">
-    <!-- Aviso Regulatório / Disclaimer -->
-    <div class="disclaimer-banner">
-      <strong>Aviso de Utilidade Pública e Saúde:</strong> Os alertas aqui reunidos têm caráter estritamente informativo e acadêmico, baseados em evidências oficiais. Não substituem o julgamento clínico individualizado de médicos e farmacêuticos, nem autorizam a descontinuação abrupta de medicamentos prescritos sem orientação profissional.
-    </div>
-
-    <!-- Documentos Consolidados Anuais -->
-    <div class="annual-docs-box">
-      <h2 class="annual-title">Compilados Anuais de Alertas (PDFs Históricos)</h2>
-      <p class="annual-desc">Consulte os relatórios consolidados com todos os alertas emitidos nos anos anteriores:</p>
-      <div class="annual-links">
-        <a href="/documents/alertas/Alertas_2025.pdf" class="btn btn-outline btn-sm">Alertas 2025</a>
-        <a href="/documents/alertas/Alertas_2024.pdf" class="btn btn-outline btn-sm">Alertas 2024</a>
-        <a href="/documents/alertas/Alertas_2023.pdf" class="btn btn-outline btn-sm">Alertas 2023</a>
-        <a href="/documents/alertas/Alertas_2022.pdf" class="btn btn-outline btn-sm">Alertas 2022</a>
-        <a href="/documents/alertas/Alertas_2021.pdf" class="btn btn-outline btn-sm">Alertas 2021</a>
-        <a href="/documents/alertas/Alertas_2020.pdf" class="btn btn-outline btn-sm">Alertas 2020</a>
-      </div>
-    </div>
-
-    <!-- Lista de Alertas -->
-    <div class="alertas-list">
-      {alertas.map((alerta) => (
-        <article class="card alerta-item">
-          <div class="alerta-header">
-            <div class="alerta-badges">
-              <span class="badge badge-alert">{alerta.data.autoridade_regulatoria}</span>
-              <span class="badge">{alerta.data.pais}</span>
-              <span class="badge">Ano {alerta.data.ano}</span>
+  <section class="secao" style="padding-bottom:0"><div class="container">
+  {itens.length === 0
+    ? <p class="nada">Nenhum alerta publicado ainda.</p>
+    : <div class="filtros-grade" data-alertas data-ano-padrao={anoPadrao}>
+        <form class="filtros" role="search" aria-label="Filtros de alertas" data-form hidden>
+          <h2>Filtrar alertas</h2>
+          <label class="campo-rotulo" for="f-ano">Ano</label>
+          <select id="f-ano" name="ano" class="campo"><option value="">Todos os anos</option>{anos.map((a) => <option value={a}>{a}</option>)}</select>
+          <label class="campo-rotulo" for="f-pais">País</label>
+          <select id="f-pais" name="pais" class="campo"><option value="">Todos os países</option>{paises.map((p) => <option value={p}>{p}</option>)}</select>
+          <label class="campo-rotulo" for="f-aut">Autoridade regulatória</label>
+          <select id="f-aut" name="aut" class="campo"><option value="">Todas as autoridades</option>{autoridades.map((a) => <option value={a}>{a}</option>)}</select>
+          <label class="campo-rotulo" for="f-med">Medicamento</label>
+          <input id="f-med" name="med" type="search" class="campo" placeholder="Nome da substância" autocomplete="off" />
+          <div class="filtros-acoes"><button type="submit" class="btn btn-azul">Aplicar filtros</button><button type="button" class="link-botao" data-limpar>Limpar</button></div>
+        </form>
+        <div>
+          <div class="resultado-topo">
+            <p role="status" aria-live="polite" data-contagem>{itens.length} alertas</p>
+            <div hidden data-ordem-bloco style="display:flex;align-items:center;gap:10px">
+              <label for="f-ordem" style="font:600 14px var(--fonte-titulo)">Ordenar por</label>
+              <select id="f-ordem" class="campo" style="width:auto" data-ordem><option value="recentes">Mais recentes</option><option value="medicamento">Medicamento (A a Z)</option></select>
             </div>
-            <span class="alerta-date">{formatarData(alerta.data.data_publicacao)}</span>
           </div>
+          <ul class="chips" data-chips aria-label="Filtros ativos"></ul>
+          <table class="tabela">
+            <caption class="sr-only">Alertas terapêuticos</caption>
+            <thead><tr><th scope="col">Data</th><th scope="col">Medicamento</th><th scope="col">Risco apontado</th><th scope="col">Autoridade</th></tr></thead>
+            <tbody>{itens.map((i) => <AlertaLinha entrada={i.entrada} autoridade={i.autoridade} />)}</tbody>
+          </table>
+          <p class="nada" data-vazio hidden>Nenhum alerta encontrado com estes filtros. Tente remover algum deles.</p>
+          <nav class="pager" aria-label="Paginação" data-pager hidden>
+            <button type="button" data-ant>Anterior</button><span data-pagina role="status"></span><button type="button" data-prox>Próxima</button>
+          </nav>
+        </div>
+      </div>}
 
-          <h2 class="alerta-title">
-            <a href={`/conteudo/alertas/${alerta.id}`}>
-              {alerta.data.titulo}
-            </a>
-          </h2>
-
-          <div class="alerta-medicamento">
-            <strong>Medicamento(s):</strong> {alerta.data.medicamento}
-          </div>
-
-          <p class="alerta-resumo">
-            {alerta.data.resumo}
-          </p>
-
-          <div class="alerta-footer">
-            {alerta.data.fonte_oficial && (
-              <a href={alerta.data.fonte_oficial} target="_blank" rel="noopener noreferrer" class="external-source">
-                Fonte Oficial &nearr;
-              </a>
-            )}
-            <a href={`/conteudo/alertas/${alerta.id}`} class="btn btn-primary btn-sm">
-              Ver Análise Completa &rarr;
-            </a>
-          </div>
-        </article>
-      ))}
-    </div>
-  </div>
+  {anuais.length > 0 && <div style="margin-top:56px">
+    <h2 style="font-size:22px;margin-bottom:6px">Documentos anuais</h2>
+    <p class="suave" style="margin:0 0 14px;font-size:16px">Consolidados em PDF dos alertas de anos anteriores.</p>
+    <p style="display:flex;flex-wrap:wrap;gap:10px;margin:0">{anuais.map((a) => <a class="chip" href={a.data.pdf} rel="noopener">{a.data.ano} (PDF)</a>)}</p>
+  </div>}
+  </div></section>
 </BaseLayout>
 
-<style>
-  .page-header {
-    background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
-    color: #ffffff;
-    padding: var(--space-12) 0;
-    margin-bottom: var(--space-8);
-  }
+<script>
+  import { filtrar, ordenar, paginar, normalizar, lerParametros, paraParametros, type LinhaAlerta, type Ordem } from '../../../lib/filtro-alertas';
 
-  .page-title {
-    color: #ffffff;
-    margin-top: var(--space-3);
-    margin-bottom: var(--space-2);
-  }
+  const raiz = document.querySelector<HTMLElement>('[data-alertas]');
+  if (raiz) {
+    const anoPadrao = raiz.dataset.anoPadrao ?? '';
+    const form = raiz.querySelector<HTMLFormElement>('[data-form]')!;
+    const corpo = raiz.querySelector('tbody')!;
+    const contagem = raiz.querySelector<HTMLElement>('[data-contagem]')!;
+    const chips = raiz.querySelector<HTMLElement>('[data-chips]')!;
+    const vazio = raiz.querySelector<HTMLElement>('[data-vazio]')!;
+    const pager = raiz.querySelector<HTMLElement>('[data-pager]')!;
+    const ordemSel = raiz.querySelector<HTMLSelectElement>('[data-ordem]')!;
+    const dados = Array.from(corpo.querySelectorAll<HTMLTableRowElement>('tr[data-ts]')).map((el) => ({
+      el,
+      ano: Number(el.dataset.ano), pais: el.dataset.pais ?? '', autoridade: el.dataset.aut ?? '',
+      med: (el.dataset.med ?? '').split('|').filter(Boolean), titulo: el.dataset.titulo ?? '', ts: Number(el.dataset.ts),
+    }));
+    const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
+    const rotulos: Record<string, string> = { ano: 'Ano', pais: 'País', aut: 'Autoridade', med: 'Medicamento' };
 
-  .page-subtitle {
-    color: #cbd5e1;
-    font-size: 1.15rem;
-  }
+    function estado() {
+      return { ano: campo('ano').value, pais: campo('pais').value, autoridade: campo('aut').value, medicamento: campo('med').value, ordem: ordemSel.value as Ordem, pagina: 1 };
+    }
+    function aplicarEstado(e: ReturnType<typeof lerParametros>) {
+      campo('ano').value = e.ano ?? ''; campo('pais').value = e.pais ?? ''; campo('aut').value = e.autoridade ?? '';
+      campo('med').value = e.medicamento ?? ''; ordemSel.value = e.ordem;
+    }
+    function desenhar(e: ReturnType<typeof estado>, empurrar = true) {
+      const achados = ordenar(filtrar(dados as (LinhaAlerta & { el: HTMLTableRowElement })[], e), e.ordem) as typeof dados;
+      const pg = paginar(achados, e.pagina);
+      const visiveis = new Set(pg.itens);
+      achados.forEach((d) => corpo.appendChild(d.el));
+      dados.forEach((d) => { d.el.hidden = !visiveis.has(d); });
+      contagem.textContent = achados.length === 1 ? '1 alerta encontrado' : `${achados.length} alertas encontrados`;
+      vazio.hidden = achados.length > 0;
+      raiz!.querySelector('table')!.hidden = achados.length === 0;
+      pager.hidden = pg.totalPaginas <= 1;
+      pager.querySelector<HTMLElement>('[data-pagina]')!.textContent = `Página ${pg.pagina} de ${pg.totalPaginas}`;
+      pager.querySelector<HTMLButtonElement>('[data-ant]')!.disabled = pg.pagina <= 1;
+      pager.querySelector<HTMLButtonElement>('[data-prox]')!.disabled = pg.pagina >= pg.totalPaginas;
+      chips.replaceChildren();
+      const ativos: [string, string, string][] = [['ano', e.ano, e.ano], ['pais', e.pais, e.pais], ['aut', e.autoridade, e.autoridade], ['med', e.medicamento, e.medicamento]];
+      ativos.forEach(([chave, valor, texto]) => {
+        if (!valor) return;
+        const li = document.createElement('li'); li.className = 'chip';
+        li.append(`${rotulos[chave]}: ${texto} `);
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = '×';
+        b.setAttribute('aria-label', `Remover filtro ${rotulos[chave]}: ${texto}`);
+        b.addEventListener('click', () => { campo(chave).value = ''; desenhar({ ...estado(), pagina: 1 }); });
+        li.append(b); chips.append(li);
+      });
+      if (empurrar) {
+        const q = paraParametros({ ...e, pagina: pg.pagina }, anoPadrao);
+        history.replaceState(null, '', q ? `?${q}` : location.pathname);
+      }
+      return pg;
+    }
 
-  .page-content {
-    padding-bottom: var(--space-16);
+    form.hidden = false;
+    (raiz.querySelector('[data-ordem-bloco]') as HTMLElement).hidden = false;
+    const inicial = lerParametros(new URLSearchParams(location.search), anoPadrao);
+    aplicarEstado(inicial);
+    let atual: ReturnType<typeof estado> = { ...estado(), pagina: inicial.pagina };
+    atual.pagina = desenhar(atual).pagina;
+    const refazer = (pagina = 1) => { atual = { ...estado(), pagina }; const pg = desenhar(atual); atual.pagina = pg.pagina; };
+    form.addEventListener('submit', (ev) => { ev.preventDefault(); refazer(); });
+    form.addEventListener('change', () => refazer());
+    let tempo: number | undefined;
+    campo('med').addEventListener('input', () => { clearTimeout(tempo); tempo = window.setTimeout(() => refazer(), 250); });
+    ordemSel.addEventListener('change', () => refazer());
+    raiz.querySelector('[data-limpar]')!.addEventListener('click', () => { aplicarEstado({ ano: '', pais: '', autoridade: '', medicamento: '', ordem: 'recentes', pagina: 1 }); refazer(); });
+    raiz.querySelector('[data-ant]')!.addEventListener('click', () => { refazer(atual.pagina - 1); raiz.scrollIntoView({ block: 'start' }); });
+    raiz.querySelector('[data-prox]')!.addEventListener('click', () => { refazer(atual.pagina + 1); raiz.scrollIntoView({ block: 'start' }); });
   }
-
-  .disclaimer-banner {
-    background-color: var(--color-warning-bg);
-    border: 1px solid var(--color-warning-border);
-    color: var(--color-warning-text);
-    padding: var(--space-4) var(--space-6);
-    border-radius: var(--radius-md);
-    font-size: 0.95rem;
-    line-height: 1.5;
-    margin-bottom: var(--space-8);
-  }
-
-  .annual-docs-box {
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-lg);
-    padding: var(--space-6);
-    margin-bottom: var(--space-10);
-  }
-
-  .annual-title {
-    font-size: 1.15rem;
-    margin-bottom: var(--space-2);
-  }
-
-  .annual-desc {
-    font-size: 0.9rem;
-    color: var(--color-text-secondary);
-    margin-bottom: var(--space-4);
-  }
-
-  .annual-links {
-    display: flex;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-
-  .alertas-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-  }
-
-  .alerta-item {
-    border-left: 4px solid var(--color-danger);
-  }
-
-  .alerta-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: var(--space-3);
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-
-  .alerta-badges {
-    display: flex;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-
-  .alerta-date {
-    font-size: 0.85rem;
-    color: var(--color-text-muted);
-  }
-
-  .alerta-title {
-    font-size: 1.35rem;
-    margin-bottom: var(--space-3);
-    line-height: 1.35;
-  }
-
-  .alerta-title a {
-    color: var(--color-primary-dark);
-  }
-
-  .alerta-title a:hover {
-    color: var(--color-primary-light);
-  }
-
-  .alerta-medicamento {
-    background-color: var(--color-primary-soft);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-sm);
-    font-size: 0.9rem;
-    color: var(--color-primary-dark);
-    margin-bottom: var(--space-3);
-  }
-
-  .alerta-resumo {
-    font-size: 0.95rem;
-    color: var(--color-text-secondary);
-    line-height: 1.6;
-    margin-bottom: var(--space-4);
-  }
-
-  .alerta-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border-light);
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-
-  .external-source {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--color-primary);
-  }
-
-  .btn-sm {
-    padding: var(--space-2) var(--space-4);
-    font-size: 0.85rem;
-  }
-</style>
+</script>

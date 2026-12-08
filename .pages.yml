@@ -1,428 +1,955 @@
-# Configuração do Pages CMS para o Observium UFRJ
-# Documentação: https://pagescms.org/docs/
+# PAINEL DE EDIÇÃO (Pages CMS). Fonte única da configuração do painel.
+# Os nomes dos campos (ex.: "titulo", "status") DEVEM coincidir com src/content.config.ts.
+# Referência: https://pagescms.org/docs/configuration/
+# Itens a validar no primeiro uso real (ver docs/DECISOES.md): geração do nome do arquivo ({primary}) com acentos
+# e valor guardado pelos campos "reference".
 
+settings:
+  commit:
+    identity: user
 media:
-  folder: public/images
-  public: /images
-
-collections:
+  - name: imagens
+    label: Imagens
+    input: public/uploads/imagens
+    output: /uploads/imagens
+    categories:
+      - image
+    rename: safe
+  - name: documentos
+    label: Documentos PDF
+    input: public/uploads/pdfs
+    output: /uploads/pdfs
+    extensions:
+      - pdf
+    rename: safe
+components:
+  status:
+    type: select
+    required: true
+    default: rascunho
+    description: Só "Publicado" aparece no site. "Rascunho" fica guardado, mas ninguém vê. Ao salvar como "Publicado", o site é atualizado em poucos minutos.
+    options:
+      values:
+        - name: rascunho
+          label: Rascunho
+        - name: publicado
+          label: Publicado
+  data_publicacao:
+    type: date
+    description: O conteúdo só aparece a partir desta data. Datas futuras agendam a publicação.
+content:
   - name: artigos
-    label: Artigos do Portal
+    label: Artigos e matérias
     type: collection
     path: src/content/artigos
-    format: frontmatter
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
     view:
-      fields: [titulo, categoria, data_publicacao, status]
+      fields:
+        - titulo
+        - status
+        - data_publicacao
       primary: titulo
-    fields:
-      - name: titulo
-        label: Título do Artigo
-        type: string
-        required: true
-      - name: subtitulo
-        label: Subtítulo
-        type: string
-      - name: autor
-        label: Autor / Autores
-        type: string
-        default: Equipe Observium
-        required: true
-      - name: data_publicacao
-        label: Data de Publicação
-        type: date
-        required: true
-      - name: categoria
-        label: Categoria
-        type: select
-        options:
-          - Boletim
-          - Alerta
-          - Institucional
-          - Opinião
-          - Educação
-        required: true
-      - name: imagem_capa
-        label: Imagem de Capa
-        type: image
-      - name: resumo
-        label: Resumo (máx. 350 caracteres)
-        type: text
-        required: true
-      - name: palavras_chave
-        label: Palavras-chave
-        type: list
-      - name: status
-        label: Status Editorial
-        type: select
-        options:
-          - rascunho
-          - em-revisao
-          - aprovado
-          - publicado
-        default: rascunho
-        required: true
-      - name: destaque
-        label: Exibir em Destaque na Homepage?
-        type: boolean
-        default: false
-      - name: referencias
-        label: Referências Bibliográficas
-        type: text
-      - name: body
-        label: Conteúdo do Artigo (Markdown)
-        type: rich-text
-
-  - name: boletins
-    label: Boletins Observium
-    type: collection
-    path: src/content/boletins
-    format: frontmatter
-    view:
-      fields: [numero_edicao, titulo, data_publicacao, status]
-      primary: titulo
-    fields:
-      - name: numero_edicao
-        label: Número da Edição (ex: 12)
-        type: number
-        required: true
-      - name: titulo
-        label: Tema / Título da Edição
-        type: string
-        required: true
-      - name: apresentacao
-        label: Texto de Apresentação / Editorial
-        type: text
-        required: true
-      - name: data_publicacao
-        label: Data de Publicação
-        type: date
-        required: true
-      - name: imagem_capa
-        label: Imagem de Capa do Boletim
-        type: image
-      - name: arquivo_pdf
-        label: Arquivo PDF (ou link de download)
-        type: file
-      - name: corpo_editorial
-        label: Corpo Editorial Responsável
-        type: list
-      - name: status
-        label: Status Editorial
-        type: select
-        options:
-          - rascunho
-          - em-revisao
-          - aprovado
-          - publicado
-        default: publicado
-        required: true
-      - name: destaque
-        label: Edição Mais Recente (Destaque)?
-        type: boolean
-        default: false
-      - name: body
-        label: Conteúdo / Matérias da Edição
-        type: rich-text
-
-  - name: alertas
-    label: Alertas Terapêuticos
-    type: collection
-    path: src/content/alertas
-    format: frontmatter
-    view:
-      fields: [titulo, medicamento, autoridade_regulatoria, ano, status]
-      primary: titulo
-    fields:
-      - name: titulo
-        label: Título do Alerta
-        type: string
-        required: true
-      - name: medicamento
-        label: Medicamento(s) Relacionado(s)
-        type: string
-        required: true
-      - name: autoridade_regulatoria
-        label: Autoridade Regulatória (ex: ANVISA, FDA, Medsafe, EMA, ISP)
-        type: string
-        required: true
-      - name: pais
-        label: País de Origem
-        type: string
-        required: true
-      - name: data_publicacao
-        label: Data de Publicação Oficial
-        type: date
-        required: true
-      - name: ano
-        label: Ano do Alerta (para filtros)
-        type: number
-        required: true
-      - name: resumo
-        label: Resumo Executivo
-        type: text
-        required: true
-      - name: fonte_oficial
-        label: Link da Fonte Oficial / Decisão
-        type: string
-      - name: referencias
-        label: Referências Bibliográficas
-        type: text
-      - name: aviso_disclaimer
-        label: Exibir Aviso Legal Informativo?
-        type: boolean
-        default: true
-      - name: status
-        label: Status Editorial
-        type: select
-        options:
-          - rascunho
-          - em-revisao
-          - aprovado
-          - publicado
-        default: publicado
-        required: true
-      - name: body
-        label: Conteúdo Completo do Alerta
-        type: rich-text
-
-  - name: publicacoes
-    label: Artigos Científicos da Equipe
-    type: collection
-    path: src/content/publicacoes
-    format: frontmatter
-    view:
-      fields: [titulo, periodico, ano, status]
-      primary: titulo
-    fields:
-      - name: titulo
-        label: Título do Artigo Científico
-        type: string
-        required: true
-      - name: autores
-        label: Lista de Autores
-        type: list
-        required: true
-      - name: periodico
-        label: Nome do Periódico / Revista
-        type: string
-        required: true
-      - name: ano
-        label: Ano de Publicação
-        type: number
-        required: true
-      - name: doi
-        label: Código DOI (ex: 10.1016/...)
-        type: string
-      - name: link_externo
-        label: Link Externo para Acesso ao Artigo
-        type: string
-      - name: tipo
-        label: Tipo de Publicação
-        type: select
-        options:
-          - artigo-original
-          - revisao
-          - carta
-          - editorial
-          - outro
-        default: artigo-original
-      - name: status
-        label: Status
-        type: select
-        options:
-          - rascunho
-          - publicado
-        default: publicado
-
-  - name: producao-tecnica
-    label: Produção Técnica
-    type: collection
-    path: src/content/producao-tecnica
-    format: frontmatter
-    view:
-      fields: [titulo, tipo, ano]
-      primary: titulo
-    fields:
-      - name: titulo
-        label: Título da Produção Técnica
-        type: string
-        required: true
-      - name: autores
-        label: Autores
-        type: list
-        required: true
-      - name: tipo
-        label: Tipo
-        type: select
-        options:
-          - livro
-          - manual
-          - relatorio
-          - nota-tecnica
-          - posicionamento
-          - entrevista
-          - outro
-        required: true
-      - name: ano
-        label: Ano
-        type: number
-        required: true
-      - name: editora
-        label: Editora / Instituição Publicadora
-        type: string
-      - name: link_externo
-        label: Link Externo
-        type: string
-      - name: arquivo_pdf
-        label: Arquivo PDF
-        type: file
-      - name: resumo
-        label: Resumo
-        type: text
-      - name: status
-        label: Status
-        type: select
-        options:
-          - rascunho
-          - publicado
-        default: publicado
-
-  - name: recomendacoes
-    label: Recomendações Bibliográficas
-    type: collection
-    path: src/content/recomendacoes
-    format: frontmatter
-    view:
-      fields: [titulo, ano, tipo_material]
-      primary: titulo
-    fields:
-      - name: titulo
-        label: Título da Obra Recomendada
-        type: string
-        required: true
-      - name: autores
-        label: Autores
-        type: list
-        required: true
-      - name: tipo_material
-        label: Tipo de Material
-        type: select
-        options:
-          - livro
-          - artigo
-          - guia
-          - manual
-          - relatorio
-          - outro
-        required: true
-      - name: ano
-        label: Ano
-        type: number
-        required: true
-      - name: editora_periodico
-        label: Editora ou Periódico
-        type: string
-      - name: doi_link
-        label: Link DOI ou de Acesso
-        type: string
-      - name: resumo
-        label: Comentário / Resumo da Recomendação
-        type: text
-      - name: areas
-        label: Áreas Temáticas
-        type: list
-      - name: status
-        label: Status
-        type: select
-        options:
-          - rascunho
-          - publicado
-        default: publicado
-
-  - name: entrevistas
-    label: Entrevistas e Mídia
-    type: collection
-    path: src/content/entrevistas
-    format: frontmatter
-    view:
-      fields: [titulo, entrevistado, data]
-      primary: titulo
+      sort:
+        - data_publicacao
+        - titulo
+      default:
+        sort: data_publicacao
+        order: desc
     fields:
       - name: titulo
         label: Título
         type: string
         required: true
-      - name: entrevistado
-        label: Entrevistado(a)
+      - name: subtitulo
+        label: Subtítulo
         type: string
-        required: true
-      - name: entrevistador
-        label: Entrevistador(a) / Veículo
+      - name: autores
+        label: Autores
         type: string
-      - name: descricao
-        label: Descrição do Conteúdo
+        description: Um autor por linha. Use o formato "Sobrenome, Nome".
+        list: true
+      - name: categoria
+        label: Categoria
+        type: select
+        default: divulgacao
+        options:
+          values:
+            - name: divulgacao
+              label: Divulgação científica
+            - name: materia_boletim
+              label: Matéria do boletim
+            - name: noticia
+              label: Notícia
+            - name: covid_19
+              label: COVID-19 (arquivo)
+      - name: imagem_capa
+        label: Imagem de capa
+        type: image
+        options:
+          media: imagens
+      - name: imagem_alt
+        label: Descrição da imagem
+        type: string
+        description: Descreva a imagem em uma frase, para quem não consegue vê-la.
+      - name: resumo
+        label: Resumo
         type: text
         required: true
+        description: Duas ou três frases. Aparece nas listas e no Google.
+      - name: body
+        label: Conteúdo completo
+        type: rich-text
+      - name: palavras_chave
+        label: Palavras-chave
+        type: string
+        list: true
+      - name: referencias
+        label: Referências bibliográficas
+        type: string
+        description: Uma referência por linha.
+        list: true
+      - name: destaque
+        label: Destacar na página inicial
+        type: boolean
+        default: false
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+        required: true
+      - &a1
+        name: status
+        label: Situação editorial
+        component: status
+  - name: boletins
+    label: Boletins
+    type: collection
+    path: src/content/boletins
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - titulo
+        - tipo
+        - status
+        - data_publicacao
+      primary: titulo
+      sort:
+        - data_publicacao
+      default:
+        sort: data_publicacao
+        order: desc
+    fields:
+      - name: titulo
+        label: Título da edição
+        type: string
+        required: true
+      - name: edicao
+        label: Número ou identificação da edição
+        type: string
+      - name: tipo
+        label: Tipo
+        type: select
+        default: regular
+        options:
+          values:
+            - name: regular
+              label: Regular
+            - name: especial
+              label: Especial
+      - name: apresentacao
+        label: Apresentação
+        type: text
+        description: Texto curto que apresenta a edição.
+      - name: capa
+        label: Capa
+        type: image
+        options:
+          media: imagens
+      - name: capa_alt
+        label: Descrição da capa
+        type: string
+      - name: pdf
+        label: Arquivo PDF da edição
+        type: file
+        options:
+          media: documentos
+        description: Obrigatório para publicar.
+      - name: materias
+        label: Matérias desta edição
+        type: reference
+        description: Escolha entre os artigos já cadastrados.
+        options:
+          collection: artigos
+          multiple: true
+      - name: body
+        label: Texto adicional (opcional)
+        type: rich-text
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+        required: true
+      - *a1
+  - name: alertas
+    label: Alertas terapêuticos
+    type: collection
+    path: src/content/alertas
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - titulo
+        - status
+        - data_autoridade
+      primary: titulo
+      sort:
+        - data_autoridade
+        - titulo
+      default:
+        sort: data_autoridade
+        order: desc
+    fields:
+      - name: titulo
+        label: Título do alerta
+        type: string
+        required: true
+      - name: medicamentos
+        label: Medicamentos relacionados
+        type: string
+        description: 'Um por linha, pelo nome da substância (ex.: "Bilastina").'
+        list: true
+      - name: autoridade
+        label: Autoridade regulatória
+        type: reference
+        description: Se a autoridade não aparecer, cadastre-a primeiro em "Autoridades reguladoras".
+        options:
+          collection: autoridades
+      - name: data_autoridade
+        label: Data em que a autoridade publicou
+        type: date
+        required: true
+      - name: data_atualizacao
+        label: Data de atualização (se houver)
+        type: date
+      - name: resumo
+        label: Resumo
+        type: text
+        required: true
+      - name: body
+        label: Conteúdo
+        type: rich-text
+      - name: fonte_oficial
+        label: Link da fonte oficial
+        type: string
+        required: true
+        description: Endereço completo do comunicado da autoridade, começando por https://
+      - name: referencias
+        label: Referências
+        type: string
+        list: true
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+        required: true
+      - *a1
+  - name: autoridades
+    label: Autoridades reguladoras
+    type: collection
+    path: src/content/autoridades
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - nome
+        - sigla
+        - pais
+      primary: nome
+      sort:
+        - nome
+      default:
+        sort: nome
+        order: asc
+    fields:
+      - name: nome
+        label: Nome
+        type: string
+        required: true
+      - name: sigla
+        label: Sigla
+        type: string
+      - name: pais
+        label: País ou âmbito
+        type: string
+        required: true
+        description: "Ex.: Brasil, Estados Unidos, Internacional."
+      - name: ambito
+        label: Âmbito
+        type: select
+        default: nacional
+        options:
+          values:
+            - name: nacional
+              label: Nacional
+            - name: supranacional
+              label: "Supranacional (ex.: OMS, EMA)"
+      - name: site
+        label: Site oficial
+        type: string
+        description: Endereço completo, começando por https://
+  - name: alertas-consolidados
+    label: Documentos anuais de alertas
+    type: collection
+    path: src/content/alertas-consolidados
+    format: yaml-frontmatter
+    filename: alertas-{primary}.md
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - ano
+        - status
+      primary: ano
+      sort:
+        - ano
+      default:
+        sort: ano
+        order: desc
+    fields:
+      - name: ano
+        label: Ano
+        type: number
+        required: true
+      - name: pdf
+        label: Arquivo PDF consolidado
+        type: file
+        options:
+          media: documentos
+        description: Obrigatório para publicar.
+      - name: observacao
+        label: Observação
+        type: string
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+      - *a1
+  - name: publicacoes-cientificas
+    label: Artigos científicos da equipe
+    type: collection
+    path: src/content/publicacoes-cientificas
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - titulo
+        - periodico
+        - ano
+        - status
+      primary: titulo
+      sort:
+        - ano
+        - titulo
+      default:
+        sort: ano
+        order: desc
+    fields:
+      - name: titulo
+        label: Título do artigo
+        type: string
+        required: true
+      - name: autores
+        label: Autores
+        type: string
+        required: true
+        description: Um autor por linha. Use o formato "Sobrenome, Nome".
+        list: true
+      - name: periodico
+        label: Periódico
+        type: string
+        required: true
+      - name: ano
+        label: Ano
+        type: number
+        required: true
+      - name: doi
+        label: DOI
+        type: string
+        description: "Somente o código, ex.: 10.1000/xyz123"
+      - name: link
+        label: Link externo
+        type: string
+        description: Endereço completo, começando por https://
+      - name: resumo
+        label: Resumo (opcional)
+        type: text
+      - name: citacao_original
+        label: Citação como estava no site antigo
+        type: text
+        description: Preenchido na migração, para conferência. Pode ser apagado depois.
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+      - *a1
+  - name: producao-tecnica
+    label: Produção técnica da equipe
+    type: collection
+    path: src/content/producao-tecnica
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - titulo
+        - tipo
+        - ano
+        - status
+      primary: titulo
+      sort:
+        - ano
+        - titulo
+      default:
+        sort: ano
+        order: desc
+    fields:
+      - name: titulo
+        label: Título
+        type: string
+        required: true
+      - name: tipo
+        label: Tipo
+        type: select
+        default: outro
+        options:
+          values:
+            - name: manual
+              label: Manual
+            - name: guia
+              label: Guia
+            - name: material_didatico
+              label: Material didático
+            - name: entrevista
+              label: Entrevista
+            - name: outro
+              label: Outro
+      - name: autores
+        label: Autores
+        type: string
+        description: Um autor por linha. Use o formato "Sobrenome, Nome".
+        list: true
+      - name: ano
+        label: Ano
+        type: number
+        required: true
+      - name: descricao
+        label: Descrição
+        type: text
+      - name: link
+        label: Link externo
+        type: string
+        description: Endereço completo, começando por https://
+      - name: pdf
+        label: Arquivo PDF
+        type: file
+        options:
+          media: documentos
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+      - *a1
+  - name: recomendacoes
+    label: Recomendações bibliográficas
+    type: collection
+    path: src/content/recomendacoes
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - titulo
+        - status
+        - data_publicacao
+      primary: titulo
+      sort:
+        - data_publicacao
+      default:
+        sort: data_publicacao
+        order: desc
+    fields:
+      - name: titulo
+        label: Título
+        type: string
+        required: true
+      - name: referencia
+        label: Referência completa do material recomendado
+        type: text
+        required: true
+      - name: link
+        label: Link do material
+        type: string
+        description: Endereço completo, começando por https://
+      - name: capa
+        label: Capa
+        type: image
+        options:
+          media: imagens
+      - name: capa_alt
+        label: Descrição da capa
+        type: string
+      - name: body
+        label: Comentário da equipe
+        type: rich-text
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+        required: true
+      - *a1
+  - name: entrevistas
+    label: Entrevistas
+    type: collection
+    path: src/content/entrevistas
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - titulo
+        - data
+        - status
+      primary: titulo
+      sort:
+        - data
+        - titulo
+      default:
+        sort: data
+        order: desc
+    fields:
+      - name: titulo
+        label: Título
+        type: string
+        required: true
+      - name: descricao
+        label: Descrição
+        type: text
+      - name: participantes
+        label: Participantes
+        type: string
+        list: true
       - name: data
         label: Data
         type: date
         required: true
-      - name: veiculo
-        label: Veículo de Imprensa
-        type: string
-      - name: link_video
-        label: Link de Vídeo (YouTube embed)
-        type: string
-      - name: link_externo
-        label: Link Externo
-        type: string
-      - name: status
-        label: Status
-        type: select
+      - name: imagem
+        label: Imagem
+        type: image
         options:
-          - rascunho
-          - publicado
-        default: publicado
-
+          media: imagens
+      - name: imagem_alt
+        label: Descrição da imagem
+        type: string
+      - name: link
+        label: Link externo
+        type: string
+        description: Endereço completo, começando por https://
+      - name: embed_url
+        label: Link para incorporar vídeo ou áudio
+        type: string
+        description: Opcional. Cole o link do vídeo (YouTube ou Vimeo) ou do episódio (Spotify). Outros endereços não são exibidos no site; use o campo "Link externo".
+      - name: body
+        label: Texto adicional
+        type: rich-text
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+        required: true
+      - *a1
+  - name: eventos
+    label: Eventos
+    type: collection
+    path: src/content/eventos
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - titulo
+        - data
+        - status
+      primary: titulo
+      sort:
+        - data
+        - titulo
+      default:
+        sort: data
+        order: desc
+    fields:
+      - name: titulo
+        label: Título
+        type: string
+        required: true
+      - name: descricao
+        label: Descrição
+        type: text
+      - name: participantes
+        label: Participantes
+        type: string
+        list: true
+      - name: data
+        label: Data do evento
+        type: date
+        required: true
+      - name: local
+        label: Local
+        type: string
+      - name: imagem
+        label: Imagem
+        type: image
+        options:
+          media: imagens
+      - name: imagem_alt
+        label: Descrição da imagem
+        type: string
+      - name: link
+        label: Link externo
+        type: string
+        description: Endereço completo, começando por https://
+      - name: embed_url
+        label: Link para incorporar vídeo ou áudio
+        type: string
+        description: Opcional. Cole o link do vídeo (YouTube ou Vimeo) ou do episódio (Spotify). Outros endereços não são exibidos no site; use o campo "Link externo".
+      - name: body
+        label: Texto adicional
+        type: rich-text
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+        required: true
+      - *a1
+  - name: podcasts
+    label: Podcasts
+    type: collection
+    path: src/content/podcasts
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - titulo
+        - data
+        - status
+      primary: titulo
+      sort:
+        - data
+        - titulo
+      default:
+        sort: data
+        order: desc
+    fields:
+      - name: titulo
+        label: Título
+        type: string
+        required: true
+      - name: descricao
+        label: Descrição
+        type: text
+      - name: participantes
+        label: Participantes
+        type: string
+        list: true
+      - name: data
+        label: Data
+        type: date
+        required: true
+      - name: imagem
+        label: Imagem
+        type: image
+        options:
+          media: imagens
+      - name: imagem_alt
+        label: Descrição da imagem
+        type: string
+      - name: link
+        label: Link externo
+        type: string
+        description: Endereço completo, começando por https://
+      - name: embed_url
+        label: Link para incorporar vídeo ou áudio
+        type: string
+        description: Opcional. Cole o link do vídeo (YouTube ou Vimeo) ou do episódio (Spotify). Outros endereços não são exibidos no site; use o campo "Link externo".
+      - name: body
+        label: Texto adicional
+        type: rich-text
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+        required: true
+      - *a1
   - name: equipe
-    label: Equipe do Observium
+    label: Equipe
     type: collection
     path: src/content/equipe
-    format: frontmatter
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
     view:
-      fields: [nome, cargo, ordem, ativo]
+      fields:
+        - nome
+        - grupos
+        - status
       primary: nome
+      sort:
+        - nome
+      default:
+        sort: nome
+        order: asc
     fields:
       - name: nome
-        label: Nome Completo
+        label: Nome completo
         type: string
         required: true
-      - name: cargo
-        label: Cargo / Função
+      - name: vinculo
+        label: Vínculo e cargo
         type: string
-        required: true
-      - name: titulacao
-        label: Titulação Acadêmica
+        description: 'Como a pessoa deve aparecer. Ex.: "Docente, Faculdade de Farmácia - UFRJ". Só preencha com informação confirmada.'
+      - name: minibio
+        label: Minibiografia
+        type: text
+      - name: lattes_id
+        label: ID do Lattes
         type: string
-        required: true
-      - name: area_atuacao
-        label: Áreas de Atuação
-        type: list
-        required: true
+        description: Somente os 16 números do currículo Lattes (sem endereço).
+        options:
+          minlength: 16
+          maxlength: 16
       - name: foto
-        label: Foto do Perfil
+        label: Foto
         type: image
-      - name: lattes
-        label: Link do Currículo Lattes
+        options:
+          media: imagens
+      - name: foto_alt
+        label: Descrição da foto
         type: string
-      - name: email
-        label: E-mail Institucional
-        type: string
+      - name: grupos
+        label: Onde aparece
+        type: select
+        required: true
+        description: Marque todas as opções que se aplicam.
+        options:
+          values:
+            - name: equipe_permanente
+              label: Equipe permanente
+            - name: corpo_editorial
+              label: Corpo editorial
+            - name: edicao_grafica
+              label: Edição gráfica
+          multiple: true
       - name: ordem
-        label: Ordem de Exibição (1, 2, 3...)
+        label: Ordem de exibição
         type: number
-        default: 10
-      - name: ativo
-        label: Membro Ativo?
-        type: boolean
-        default: true
+        description: Números menores aparecem primeiro.
+        default: 100
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+      - *a1
+  - name: linhas-de-pesquisa
+    label: Linhas de pesquisa
+    type: collection
+    path: src/content/linhas-de-pesquisa
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - titulo
+        - status
+      primary: titulo
+      sort:
+        - titulo
+      default:
+        sort: titulo
+        order: asc
+    fields:
+      - name: titulo
+        label: Título
+        type: string
+        required: true
+      - name: resumo
+        label: Resumo
+        type: text
+        required: true
+      - name: body
+        label: Texto completo
+        type: rich-text
+      - name: ordem
+        label: Ordem de exibição
+        type: number
+        default: 100
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+      - *a1
+  - name: links-uteis
+    label: Links úteis
+    type: collection
+    path: src/content/links-uteis
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - nome
+        - ambito
+        - status
+      primary: nome
+      sort:
+        - nome
+      default:
+        sort: nome
+        order: asc
+    fields:
+      - name: nome
+        label: Nome do site
+        type: string
+        required: true
+      - name: url
+        label: Endereço (URL)
+        type: string
+        required: true
+        description: Endereço completo, começando por https://
+      - name: ambito
+        label: Âmbito
+        type: select
+        default: nacional
+        options:
+          values:
+            - name: nacional
+              label: Nacional
+            - name: internacional
+              label: Internacional
+      - name: ordem
+        label: Ordem de exibição
+        type: number
+        default: 100
+      - name: verificado_em
+        label: Link conferido em
+        type: date
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+      - *a1
+  - name: paginas
+    label: Páginas institucionais
+    type: collection
+    path: src/content/paginas
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    exclude:
+      - .gitkeep
+    view:
+      fields:
+        - titulo
+        - status
+      primary: titulo
+      sort:
+        - titulo
+      default:
+        sort: titulo
+        order: asc
+    fields:
+      - name: titulo
+        label: Título da página
+        type: string
+        required: true
+      - name: resumo
+        label: Resumo
+        type: text
+      - name: body
+        label: Texto da página
+        type: rich-text
+      - name: data_publicacao
+        label: Data de publicação no site
+        component: data_publicacao
+      - *a1
+  - name: site
+    label: Informações institucionais do site
+    type: file
+    path: src/data/site.json
+    format: json
+    operations:
+      create: false
+      rename: false
+      delete: false
+    fields:
+      - name: nome
+        label: Nome do observatório
+        type: string
+        required: true
+      - name: descricao_curta
+        label: Descrição curta
+        type: string
+      - name: instituicao
+        label: Instituição
+        type: string
+      - name: missao
+        label: Texto de apresentação (página inicial)
+        type: text
+        required: true
+      - name: logo
+        label: Logo do Observium
+        type: image
+        options:
+          media: imagens
+        description: Envie o arquivo do logo. Use a versão horizontal, com fundo branco. Enquanto estiver vazio, o site mostra um espaço reservado.
+      - name: logo_alt
+        label: Descrição do logo
+        type: string
+      - name: contato
+        label: Contato
+        type: object
+        fields:
+          - name: email
+            label: E-mail institucional
+            type: string
+          - name: telefone
+            label: Telefone
+            type: string
+          - name: endereco
+            label: Endereço
+            type: text
+      - name: redes
+        label: Redes sociais
+        type: object
+        list: true
+        fields:
+          - name: nome
+            label: Nome da rede
+            type: string
+            required: true
+          - name: url
+            label: Endereço (URL)
+            type: string
+            required: true
+            description: Endereço completo, começando por https://
+      - name: aviso_informativo
+        label: Aviso geral (rodapé de páginas de conteúdo)
+        type: text
+      - name: aviso_alertas
+        label: Aviso dos alertas terapêuticos
+        type: text

@@ -1,0 +1,23 @@
+---
+import site from '../data/site.json';
+import Logo from './Logo.astro';
+---
+<footer class="rodape">
+  <div class="container rodape-grade">
+    <div class="rodape-marca">
+      {site.logo ? <div class="rodape-logo"><Logo altura={44} /></div> : <div style="font:800 22px var(--fonte-titulo)">{site.nome}</div>}
+      <p>{site.descricao_curta}. {site.instituicao}.</p>
+    </div>
+    <div>
+      <h2>Contato</h2>
+      <p>{site.contato.endereco}<br />Telefone: {site.contato.telefone}<br />
+      E-mail: {site.contato.email ? <a href={`mailto:${site.contato.email}`}>{site.contato.email}</a> : '[e-mail institucional a definir]'}</p>
+    </div>
+    <div>
+      <h2>Siga e consulte</h2>
+      {site.redes.map((r) => <><a href={r.url} rel="noopener">{r.nome}</a><br /></>)}
+      <a href="/politica-de-privacidade">Política de privacidade</a><br />
+      <a href="/acessibilidade">Acessibilidade</a>
+    </div>
+  </div>
+</footer>

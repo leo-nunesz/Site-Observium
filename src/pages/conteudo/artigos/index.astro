@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SeloStatus from '../../../components/SeloStatus.astro';
+import { publicados, porDataDesc } from '../../../lib/conteudo';
+import { slugify, formatarData } from '../../../lib/texto';
+const artigos = porDataDesc(await publicados('artigos'));
+---
+<BaseLayout titulo="Artigos e matérias" descricao="Artigos e matérias de divulgação científica do Observium.">
+  <section class="secao"><div class="container">
+    <h1>Artigos e matérias</h1>
+    {artigos.length === 0
+      ? <p class="vazio">Nenhum artigo publicado ainda.</p>
+      : <div class="grade-cartoes">{artigos.map((a) => (
+          <article class="cartao"><h3><a href={`/conteudo/artigos/${slugify(a.id)}`}>{a.data.titulo}</a></h3>
+            <p class="suave">{formatarData(a.data.data_publicacao)} <SeloStatus status={a.data.status} /></p>
+            <p>{a.data.resumo}</p></article>))}</div>}
+  </div></section>
+</BaseLayout>

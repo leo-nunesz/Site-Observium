@@ -1,0 +1,8 @@
+---
+import PaginaInstitucional from '../../components/PaginaInstitucional.astro';
+import site from '../../data/site.json';
+---
+<PaginaInstitucional id="quem-somos" titulo="Quem somos" secao="O Observium" secaoHref="/o-observium" descricao={site.missao}>
+  <p>{site.missao}</p>
+  <p class="suave">O texto completo desta página é escrito pela equipe no painel de edição, em "Páginas institucionais".</p>
+</PaginaInstitucional>

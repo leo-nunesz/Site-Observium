@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Migalhas from '../components/Migalhas.astro';
+---
+<BaseLayout titulo="Busca" descricao="Busque alertas, boletins, artigos, publicações, entrevistas, eventos e podcasts do Observium.">
+  <section class="topo-pagina"><div class="container">
+    <Migalhas itens={[{ nome: 'Início', href: '/' }, { nome: 'Busca' }]} />
+    <h1>Buscar no portal</h1>
+    <form class="campo-busca-grande" action="/busca" role="search" aria-label="Busca detalhada">
+      <label class="sr-only" for="q">Termo de busca</label>
+      <input id="q" name="q" type="search" class="campo" placeholder="Ex.: ibuprofeno, farmacovigilância" autocomplete="off" />
+      <button type="submit" class="btn btn-azul">Buscar</button>
+    </form>
+  </div></section>
+  <section class="secao"><div class="container">
+    <div data-resultados aria-live="polite"><noscript><p class="nada">A busca precisa de JavaScript. Use os menus para navegar pelo conteúdo.</p></noscript></div>
+  </div></section>
+</BaseLayout>
+<script>
+  import { agruparResultados, type ResultadoBusca } from '../lib/busca';
+  const caixa = document.querySelector<HTMLElement>('[data-resultados]');
+  const q = new URLSearchParams(location.search).get('q')?.trim() ?? '';
+  const campo = document.getElementById('q') as HTMLInputElement | null;
+  if (campo) campo.value = q;
+  const msg = (texto: string) => { const p = document.createElement('p'); p.className = 'nada'; p.textContent = texto; caixa?.replaceChildren(p); };
+
+  async function buscar() {
+    if (!caixa) return;
+    if (!q) { msg('Digite uma ou mais palavras para buscar em alertas, boletins, artigos, publicações, entrevistas, eventos e podcasts.'); return; }
+    let pf: any;
+    try {
+      const caminho = '/pagefind/pagefind.js';
+      pf = await import(/* @vite-ignore */ caminho);
+    } catch {
+      msg('O índice de busca é gerado ao publicar o site. Ele não está disponível neste ambiente.');
+      return;
+    }
+    const busca = await pf.search(q);
+    const dados = await Promise.all(busca.results.slice(0, 80).map((r: any) => r.data()));
+    const itens: ResultadoBusca[] = dados.map((d: any) => ({ url: d.url, titulo: d.meta?.title ?? d.url, excerpt: d.excerpt ?? '', tipo: d.filters?.tipo?.[0] }));
+    if (itens.length === 0) { msg(`Nenhum resultado para "${q}". Tente outras palavras.`); return; }
+    const total = document.createElement('p'); total.setAttribute('role', 'status');
+    total.textContent = `${busca.results.length} resultado${busca.results.length === 1 ? '' : 's'} para "${q}"`;
+    const grupos = agruparResultados(itens).map((g) => {
+      const sec = document.createElement('section'); sec.className = 'res-grupo';
+      const h = document.createElement('h2'); h.textContent = `${g.tipo} (${g.itens.length})`; sec.append(h);
+      g.itens.forEach((i) => {
+        const div = document.createElement('div'); div.className = 'res-item';
+        const a = document.createElement('a'); a.href = i.url; a.textContent = i.titulo;
+        const p = document.createElement('p'); p.innerHTML = i.excerpt; // o Pagefind já escapa o texto e só adiciona <mark>
+        div.append(a, p); sec.append(div);
+      });
+      return sec;
+    });
+    caixa.replaceChildren(total, ...grupos);
+  }
+  buscar();
+</script>

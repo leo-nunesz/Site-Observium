@@ -1,0 +1,44 @@
+# PUBLICAÇÃO NA CLOUDFLARE (Workers com arquivos estáticos).
+# Roda quando algo entra na branch "main" (inclusive as edições feitas pelo painel), todo dia às 03:00 UTC (meia-noite em Brasília)
+# e quando pedido manualmente. O diário serve para liberar conteúdo com data de publicação futura.
+# Só publica se TODOS os testes passarem (rascunhos não vazam, links, acessibilidade automática, etc.).
+#
+# DESLIGADO por padrão: só roda quando existir a variável de repositório PUBLICAR_ATIVO = true.
+# Para ligar (administrador, ao configurar a Cloudflare), em Settings > Secrets and variables > Actions:
+#   Secrets:   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   Variables: SITE_URL (endereço definitivo do site) e PUBLICAR_ATIVO = true
+# Alternativa: ligar o repositório diretamente na Cloudflare (Workers Builds). Neste caso, desative este arquivo
+# e crie um gatilho diário equivalente. Decisão registrada em docs/DECISOES.md.
+name: Publicar
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+jobs:
+  publicar:
+    if: ${{ vars.PUBLICAR_ATIVO == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx astro check
+      - run: npm test
+      - run: npm run test:rascunhos
+      - run: npm run test:paginas
+      - run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy

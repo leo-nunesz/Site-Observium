@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Migalhas from '../../components/Migalhas.astro';
+import SeloStatus from '../../components/SeloStatus.astro';
+import { publicados } from '../../lib/conteudo';
+import { agruparPorAnoDesc } from '../../lib/publicacoes';
+const ROTULO: Record<string, string> = { manual: 'Manual', guia: 'Guia', material_didatico: 'Material didático', entrevista: 'Entrevista', outro: 'Outro' };
+const itens = (await publicados('producao-tecnica')).sort((a, b) => (b.data.ano ?? 0) - (a.data.ano ?? 0) || a.data.titulo.localeCompare(b.data.titulo, 'pt-BR'));
+const grupos = agruparPorAnoDesc(itens.map((e) => ({ ano: e.data.ano ?? null, e })));
+---
+<BaseLayout titulo="Produção técnica da equipe" descricao="Manuais, guias, materiais didáticos e outras produções técnicas da equipe do Observium." tipoBusca="Publicação">
+  <section class="topo-pagina"><div class="container">
+    <Migalhas itens={[{ nome: 'Publicações', href: '/publicacoes' }, { nome: 'Produção técnica da equipe' }]} />
+    <h1>Produção técnica da equipe</h1><p class="intro">Manuais, guias, materiais didáticos e outras produções.</p>
+  </div></section>
+  <section class="secao"><div class="container">
+    {itens.length === 0 ? <p class="nada">Nenhuma produção técnica publicada ainda.</p> : grupos.map((g) => (<section>
+      <h2 class="ano-titulo">{g.ano ?? 'Sem ano'}</h2>
+      <ol class="pub-lista">{g.itens.map(({ e }) => (
+        <li class="pub"><strong>{e.data.titulo}</strong> <span class="selo" style="background:var(--azul-claro);color:var(--azul)">{ROTULO[e.data.tipo]}</span> <SeloStatus status={e.data.status} />
+          {e.data.autores.length > 0 && <div class="suave">{e.data.autores.join('; ')}</div>}
+          {e.data.descricao && <div>{e.data.descricao}</div>}
+          <div>{e.data.pdf && <a href={e.data.pdf}>Abrir o PDF</a>}{e.data.pdf && e.data.link && ' · '}{e.data.link && <a href={e.data.link} rel="noopener">Acessar o link</a>}</div>
+        </li>))}</ol></section>))}
+  </div></section>
+</BaseLayout>

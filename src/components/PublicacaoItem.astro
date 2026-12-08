@@ -1,0 +1,13 @@
+---
+import { urlDoi, textoBusca, normalizarDoi } from '../lib/publicacoes';
+import SeloStatus from './SeloStatus.astro';
+const { entrada } = Astro.props;
+const d = entrada.data;
+const doi = urlDoi(d.doi);
+---
+<li class="pub" data-busca={textoBusca({ titulo: d.titulo, autores: d.autores, periodico: d.periodico, ano: d.ano, doi: d.doi })}>
+  <span>{d.autores.join('; ')}{d.autores.length > 0 && '. '}<strong>{d.titulo}</strong>. {d.periodico && <em>{d.periodico}</em>}{d.ano && `, ${d.ano}`}. </span>
+  {doi && <a href={doi} rel="noopener">DOI: {normalizarDoi(d.doi)}</a>}{doi && d.link && ' · '}
+  {d.link && <a href={d.link} rel="noopener">Acessar o artigo<span class="sr-only">: {d.titulo}</span></a>} <SeloStatus status={d.status} />
+  {d.resumo && <details><summary>Resumo</summary><p style="margin:8px 0 0">{d.resumo}</p></details>}
+</li>

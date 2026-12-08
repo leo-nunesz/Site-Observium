@@ -1,0 +1,21 @@
+# Validação automática. Roda em todo Pull Request e em todo envio para main.
+name: Validar
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx astro check          # tipos e conteúdo
+      - run: npm test                 # regras de publicação
+      - run: npm run test:rascunhos   # nenhum rascunho vaza para o site
+      - run: npm run test:paginas     # alertas, artigo, menu e filtros (simulação de navegador)
+      - run: npm run build            # o site compila (campos obrigatórios dos publicados)

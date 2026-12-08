@@ -1,0 +1,20 @@
+---
+import { slugify, formatarData } from '../lib/texto';
+import SeloStatus from './SeloStatus.astro';
+const { entrada, titulo = 'h2' } = Astro.props;
+const d = entrada.data;
+const href = `/conteudo/boletim/${slugify(entrada.id)}`;
+const Titulo = titulo;
+---
+<div class="destaque-boletim">
+  <div class="capa-grande">
+    {d.capa ? <img src={d.capa} alt={d.capa_alt ?? ''} loading="lazy" decoding="async" /> : <span class="sem-capa">Capa da edição</span>}
+  </div>
+  <div class="texto">
+    <span class="selo">Edição atual</span> <SeloStatus status={d.status} />
+    <Titulo><a href={href} style="color:inherit;text-decoration:none">{d.titulo}</a></Titulo>
+    <p class="suave" style="margin:0 0 10px">{[d.edicao, formatarData(d.data_publicacao)].filter(Boolean).join(', ')}</p>
+    {d.apresentacao && <p style="margin:0 0 20px;font-size:17px;color:var(--texto-suave)">{d.apresentacao}</p>}
+    <a class="btn btn-azul" href={href}>Ler a edição</a>
+  </div>
+</div>

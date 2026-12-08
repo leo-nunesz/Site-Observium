@@ -1,0 +1,29 @@
+{
+  "nome": "Observium",
+  "descricao_curta": "Observatório de Vigilância e Uso de Medicamentos",
+  "instituicao": "Faculdade de Farmácia, Centro de Ciências da Saúde, Universidade Federal do Rio de Janeiro",
+  "missao": "O Observium reúne ensino, pesquisa e extensão da Faculdade de Farmácia da UFRJ para divulgar a produção científica e informações sobre a segurança e o uso de medicamentos.",
+  "logo": "/uploads/imagens/logo-observium.png",
+  "logo_alt": "Observium: Observatório de Vigilância e Uso de Medicamentos, FF/UFRJ",
+  "contato": {
+    "email": "",
+    "telefone": "21-2280-1784, ramal 243",
+    "endereco": "Av. Carlos Chagas Filho, nº 373, Cidade Universitária, Rio de Janeiro, RJ"
+  },
+  "redes": [
+    {
+      "nome": "Instagram",
+      "url": "https://instagram.com/observium.ufrj"
+    },
+    {
+      "nome": "Facebook",
+      "url": "https://www.facebook.com/ObservatorioMedicamentos"
+    },
+    {
+      "nome": "YouTube",
+      "url": "https://www.youtube.com/channel/UCOXqRZj_GVZjaTzIXabVnLQ"
+    }
+  ],
+  "aviso_informativo": "Conteúdo informativo. Não substitui a avaliação de um profissional de saúde.",
+  "aviso_alertas": "Os alertas terapêuticos têm caráter informativo e não substituem a conduta profissional individualizada. Somente são divulgados alertas sobre medicamentos registrados no Brasil."
+}

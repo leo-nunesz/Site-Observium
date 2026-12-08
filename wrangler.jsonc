@@ -1,0 +1,6 @@
+// Publicação na Cloudflare (Workers com Static Assets). Validar na Fase 6.
+{
+  "name": "observium-ufrj",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" }
+}

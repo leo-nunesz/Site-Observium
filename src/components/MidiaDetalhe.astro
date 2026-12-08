@@ -1,0 +1,27 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Migalhas from './Migalhas.astro';
+import SeloStatus from './SeloStatus.astro';
+import Embed from './Embed.astro';
+import { formatarData } from '../lib/texto';
+const { entrada, secao, base, tipoBusca } = Astro.props;
+const { Content } = await render(entrada);
+const d = entrada.data;
+---
+<BaseLayout titulo={d.titulo} descricao={d.descricao} imagem={d.imagem} tipo="article" tipoBusca={tipoBusca}>
+  <article class="secao"><div class="container">
+    <Migalhas itens={[{ nome: 'Mídia e eventos', href: '/midia-e-eventos' }, { nome: secao, href: base }, { nome: d.titulo }]} />
+    <div class="artigo" style="margin:0">
+      <SeloStatus status={d.status} />
+      <h1>{d.titulo}</h1>
+      <p class="suave">{formatarData(d.data)}{d.local ? `, ${d.local}` : ''}</p>
+      {d.participantes.length > 0 && <p>Participantes: {d.participantes.join(', ')}</p>}
+      {d.descricao && <p class="art-sub">{d.descricao}</p>}
+      {d.imagem && <figure class="capa"><img src={d.imagem} alt={d.imagem_alt ?? ''} loading="lazy" decoding="async" />{d.imagem_alt && <figcaption>{d.imagem_alt}</figcaption>}</figure>}
+      <Embed url={d.embed_url} titulo={d.titulo} />
+      <div class="prosa"><Content /></div>
+      {d.link && <p><a class="btn btn-azul" href={d.link} rel="noopener">Acessar o link original</a></p>}
+    </div>
+  </div></article>
+</BaseLayout>

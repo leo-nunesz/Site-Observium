@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Migalhas from '../../components/Migalhas.astro';
+import PublicacaoItem from '../../components/PublicacaoItem.astro';
+import { publicados } from '../../lib/conteudo';
+import { agruparPorAnoDesc } from '../../lib/publicacoes';
+const itens = (await publicados('publicacoes-cientificas')).sort((a, b) => (b.data.ano ?? 0) - (a.data.ano ?? 0) || a.data.titulo.localeCompare(b.data.titulo, 'pt-BR'));
+const grupos = agruparPorAnoDesc(itens.map((e) => ({ ano: e.data.ano ?? null, e })));
+---
+<BaseLayout titulo="Artigos científicos da equipe" descricao="Artigos científicos publicados pela equipe do Observium, com busca por autor e título." tipoBusca="Publicação">
+  <section class="topo-pagina"><div class="container">
+    <Migalhas itens={[{ nome: 'Publicações', href: '/publicacoes' }, { nome: 'Artigos científicos da equipe' }]} />
+    <h1>Artigos científicos da equipe</h1>
+    <p class="intro">Artigos publicados em periódicos científicos, em ordem cronológica, do mais recente ao mais antigo.</p>
+  </div></section>
+  <section class="secao"><div class="container" data-pubs>
+    {itens.length === 0 ? <p class="nada">Nenhum artigo publicado ainda.</p> : <>
+      <div class="busca-pub" data-busca-bloco hidden>
+        <div><label class="campo-rotulo" for="q-pub">Buscar por autor, título, periódico ou ano</label><input id="q-pub" type="search" class="campo" placeholder="Ex.: Azeredo 2014" autocomplete="off" /></div>
+      </div>
+      <p role="status" aria-live="polite" class="suave" data-contagem style="margin:0 0 8px">{itens.length === 1 ? '1 artigo' : `${itens.length} artigos`}</p>
+      <p class="nada" data-vazio hidden>Nenhum artigo encontrado. Tente outras palavras.</p>
+      {grupos.map((g) => (<section class="pub-grupo">
+        <h2 class="ano-titulo">{g.ano ?? 'Sem ano'}</h2>
+        <ol class="pub-lista">{g.itens.map((x) => <PublicacaoItem entrada={x.e} />)}</ol>
+      </section>))}</>}
+  </div></section>
+</BaseLayout>
+<script>
+  import { corresponde } from '../../lib/publicacoes';
+  const raiz = document.querySelector<HTMLElement>('[data-pubs]');
+  if (raiz) {
+    const campo = raiz.querySelector<HTMLInputElement>('#q-pub');
+    const bloco = raiz.querySelector<HTMLElement>('[data-busca-bloco]');
+    const contagem = raiz.querySelector<HTMLElement>('[data-contagem]');
+    const vazio = raiz.querySelector<HTMLElement>('[data-vazio]');
+    const itens = Array.from(raiz.querySelectorAll<HTMLElement>('.pub'));
+    const grupos = Array.from(raiz.querySelectorAll<HTMLElement>('.pub-grupo'));
+    if (campo && bloco && contagem && vazio) {
+      bloco.hidden = false;
+      const filtrar = () => {
+        const q = campo.value;
+        let n = 0;
+        itens.forEach((li) => { const ok = corresponde(li.dataset.busca ?? '', q); li.hidden = !ok; if (ok) n++; });
+        grupos.forEach((g) => { g.hidden = !g.querySelector('.pub:not([hidden])'); });
+        contagem.textContent = n === 1 ? '1 artigo encontrado' : `${n} artigos encontrados`;
+        vazio.hidden = n > 0;
+        const u = new URL(location.href); q ? u.searchParams.set('q', q) : u.searchParams.delete('q');
+        history.replaceState(null, '', u.pathname + u.search);
+      };
+      campo.value = new URLSearchParams(location.search).get('q') ?? '';
+      campo.addEventListener('input', filtrar);
+      filtrar();
+    }
+  }
+</script>

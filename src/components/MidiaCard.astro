@@ -1,0 +1,15 @@
+---
+import { slugify, formatarData } from '../lib/texto';
+import SeloStatus from './SeloStatus.astro';
+const { entrada, base, rotuloLocal = false, nivel = 3 } = Astro.props;
+const H = `h${nivel}` as 'h2' | 'h3';
+const d = entrada.data;
+const href = `${base}/${slugify(entrada.id)}`;
+---
+<article class="midia-card">
+  <a href={href} tabindex="-1" aria-hidden="true">{d.imagem ? <img src={d.imagem} alt="" loading="lazy" decoding="async" /> : <span class="sem-capa">Sem imagem</span>}</a>
+  <H><a href={href}>{d.titulo}</a> <SeloStatus status={d.status} /></H>
+  <p class="suave" style="margin:0 0 6px">{formatarData(d.data)}{rotuloLocal && d.local ? `, ${d.local}` : ''}</p>
+  {d.participantes.length > 0 && <p class="suave" style="margin:0 0 6px">Com {d.participantes.join(', ')}</p>}
+  {d.descricao && <p style="margin:0;font-size:16px">{d.descricao}</p>}
+</article>

@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Migalhas from '../../components/Migalhas.astro';
+import PessoaCard from '../../components/PessoaCard.astro';
+import { publicados } from '../../lib/conteudo';
+const pessoas = (await publicados('equipe')).filter((p) => p.data.grupos.includes('equipe_permanente'))
+  .sort((a, b) => a.data.ordem - b.data.ordem || a.data.nome.localeCompare(b.data.nome, 'pt-BR'));
+---
+<BaseLayout titulo="Equipe" descricao="A equipe permanente do Observium." tipoBusca="Página">
+  <section class="topo-pagina"><div class="container">
+    <Migalhas itens={[{ nome: 'O Observium', href: '/o-observium' }, { nome: 'Equipe' }]} />
+    <h1>Equipe</h1><p class="intro">As pessoas que fazem o Observium.</p>
+  </div></section>
+  <section class="secao"><div class="container">
+    {pessoas.length === 0 ? <p class="nada">Equipe em preparação.</p> : <div class="grade-pessoas">{pessoas.map((p) => <PessoaCard entrada={p} />)}</div>}
+  </div></section>
+</BaseLayout>

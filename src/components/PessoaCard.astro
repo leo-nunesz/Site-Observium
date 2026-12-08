@@ -1,0 +1,16 @@
+---
+import { urlLattes } from '../lib/texto';
+import SeloStatus from './SeloStatus.astro';
+const { entrada, nivel = 2 } = Astro.props;
+const H = `h${nivel}` as 'h2' | 'h3';
+const d = entrada.data;
+const lattes = urlLattes(d.lattes_id);
+const iniciais = d.nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p: string) => p[0]).join('').toUpperCase();
+---
+<article class="pessoa">
+  {d.foto ? <img src={d.foto} alt={d.foto_alt ?? ''} loading="lazy" decoding="async" /> : <div class="sem-foto" aria-hidden="true">{iniciais}</div>}
+  <H>{d.nome} <SeloStatus status={d.status} /></H>
+  {d.vinculo && <p class="suave">{d.vinculo}</p>}
+  {d.minibio && <p style="font-size:16px;margin:0 0 8px">{d.minibio}</p>}
+  {lattes && <a href={lattes} rel="noopener" style="font:600 14px var(--fonte-titulo)">Currículo Lattes<span class="sr-only"> de {d.nome}</span></a>}
+</article>

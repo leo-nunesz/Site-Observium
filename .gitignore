@@ -1,18 +1,7 @@
-# Build and temp directories
-dist/
-.astro/
-node_modules/
-
-# Environment and secrets
+node_modules
+dist
+.astro
 .env
 .env.*
-!.env.example
-
-# OS and IDE files
+.wrangler
 .DS_Store
-Thumbs.db
-.vscode/
-.idea/
-
-# Pagefind index (generated on build)
-dist/pagefind/

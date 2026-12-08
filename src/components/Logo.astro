@@ -1,0 +1,7 @@
+---
+import site from '../data/site.json';
+const { altura = 52 } = Astro.props;
+---
+{site.logo
+  ? <img src={site.logo} alt={site.logo_alt} width={Math.round(altura * 678 / 126)} height={altura} style={`display:block;height:${altura}px;width:auto;max-width:100%`} />
+  : <div class="logo-vazio" role="img" aria-label="Espaço reservado para o logo do Observium">Logo do Observium (arquivo a enviar)</div>}

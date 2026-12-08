@@ -1,0 +1,7 @@
+---
+interface Item { nome: string; href?: string }
+const { itens = [] } = Astro.props as { itens: Item[] };
+---
+<nav class="migalhas" aria-label="Você está em">
+  {itens.map((i, n) => <>{i.href ? <a href={i.href}>{i.nome}</a> : <span aria-current="page">{i.nome}</span>}{n < itens.length - 1 && ' / '}</>)}
+</nav>

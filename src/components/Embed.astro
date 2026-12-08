@@ -1,0 +1,26 @@
+---
+import { embedSeguro } from '../lib/embed';
+const { url, titulo = '' } = Astro.props;
+const e = embedSeguro(url);
+---
+{e && <div class="embed" data-embed data-provedor={e.provedor} data-src={e.src} data-titulo={`${e.titulo}: ${titulo}`}>
+  <p class="embed-aviso">Este conteúdo é fornecido por {e.provedor}. Ao carregá-lo, o {e.provedor} pode registrar dados do seu acesso.</p>
+  <button type="button" class="btn btn-azul" data-carregar>{e.provedor === 'Spotify' ? 'Carregar o áudio' : 'Carregar o vídeo'}</button>
+  {url && <p class="suave" style="margin:10px 0 0"><a href={url} rel="noopener">Abrir no {e.provedor}</a></p>}
+</div>}
+<script>
+  document.querySelectorAll<HTMLElement>('[data-embed]').forEach((caixa) => {
+    caixa.querySelector('[data-carregar]')?.addEventListener('click', () => {
+      const f = document.createElement('iframe');
+      f.src = caixa.dataset.src ?? '';
+      f.title = caixa.dataset.titulo ?? '';
+      f.loading = 'lazy';
+      f.className = 'embed-quadro';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups');
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      caixa.replaceChildren(f);
+    });
+  });
+</script>
