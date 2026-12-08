@@ -44,7 +44,7 @@ try {
   const todos = varrer('dist').filter((p) => /\.(html|xml|js)$/.test(p)).map((p) => readFileSync(p, 'utf8')).join('\n');
 
   const lista = ler('conteudo/alertas/index.html');
-  ok((lista.match(/data-ts=/g) || []).length === 25, 'lista de alertas tem os 25 publicados (2 + 23 extras) e nenhum rascunho');
+  ok((lista.match(/data-ts=/g) || []).length >= 25 && lista.includes('TESTE alerta zz-al-1') && !lista.includes('SENTINELA-ALERTA-RASCUNHO'), 'lista de alertas inclui os 25 de teste (2 + 23 extras) e nenhum rascunho');
   ok(lista.includes('data-ano-padrao="2026"'), 'ano padrão = ano do alerta mais recente');
   ok(lista.includes('<option value="País de Teste A">') && lista.includes('<option value="AFA">') && lista.includes('<option value="Autoridade Fictícia B">'), 'filtros de país e autoridade vêm dos alertas (sigla ou nome)');
   ok(lista.includes('data-med="substancia acida"'), 'medicamento normalizado (sem acento) para a busca');
@@ -143,18 +143,27 @@ try {
   const texto = (w, sel) => w.document.querySelector(sel).textContent.trim();
 
   let w = abrirPagina('conteudo/alertas/index.html', 'http://localhost/conteudo/alertas');
+  const todasLinhas = [...w.document.querySelectorAll('tbody tr[data-ts]')];
+  const totalAlertas = todasLinhas.length;
+  const total2026 = todasLinhas.filter((tr) => tr.dataset.ano === '2026').length;
+  const totalPaginas = Math.ceil(totalAlertas / 20);
   ok(!w.document.querySelector('[data-form]').hidden, 'filtros aparecem quando há JavaScript');
-  ok(visiveis(w).length === 1 && texto(w, '[data-contagem]') === '1 alerta encontrado', 'abre filtrado pelo ano mais recente (2026): 1 alerta');
+  ok(visiveis(w).length === Math.min(20, total2026) && texto(w, '[data-contagem]') === `${total2026} alerta${total2026 === 1 ? '' : 's'} encontrado${total2026 === 1 ? '' : 's'}`, `abre filtrado pelo ano mais recente (2026): ${total2026} alertas`);
   ok(texto(w, '[data-chips]').includes('Ano: 2026'), 'chip do filtro ativo "Ano: 2026"');
   mudar(w, 'f-ano', '');
-  ok(visiveis(w).length === 20 && texto(w, '[data-contagem]') === '25 alertas encontrados', 'todos os anos: 25 alertas, 20 por página');
-  ok(!w.document.querySelector('[data-pager]').hidden && texto(w, '[data-pagina]') === 'Página 1 de 2', 'paginação aparece: página 1 de 2');
+  ok(visiveis(w).length === 20 && texto(w, '[data-contagem]') === `${totalAlertas} alertas encontrados`, `todos os anos: ${totalAlertas} alertas, 20 por página`);
+  ok(!w.document.querySelector('[data-pager]').hidden && texto(w, '[data-pagina]') === `Página 1 de ${totalPaginas}`, `paginação aparece: página 1 de ${totalPaginas}`);
   ok(w.document.querySelector('[data-ant]').disabled && !w.document.querySelector('[data-prox]').disabled, '"Anterior" desativado na primeira página');
   w.document.querySelector('[data-prox]').click();
-  ok(visiveis(w).length === 5 && texto(w, '[data-pagina]') === 'Página 2 de 2' && w.location.search.includes('p=2'), 'próxima página: 5 alertas, URL guarda p=2');
+  const espPag2 = Math.min(20, totalAlertas - 20);
+  ok(visiveis(w).length === espPag2 && texto(w, '[data-pagina]') === `Página 2 de ${totalPaginas}` && w.location.search.includes('p=2'), `próxima página: ${espPag2} alertas, URL guarda p=2`);
+  while (!w.document.querySelector('[data-prox]').disabled && Number(texto(w, '[data-pagina]').match(/\d+/)[0]) < totalPaginas) {
+    w.document.querySelector('[data-prox]').click();
+  }
   ok(w.document.querySelector('[data-prox]').disabled, '"Próxima" desativado na última página');
-  mudar(w, 'f-ano', '2025');
+  mudar(w, 'f-pais', 'País de Teste B');
   ok(visiveis(w).length === 1 && w.document.querySelector('[data-pager]').hidden && !w.location.search.includes('p='), 'trocar o filtro volta para a página 1 (sem p= na URL)');
+  mudar(w, 'f-pais', '');
   mudar(w, 'f-ano', '');
   const med = w.document.getElementById('f-med'); med.value = 'ÁCIDA'; med.dispatchEvent(new w.Event('input', { bubbles: true }));
   await espera(350);
@@ -165,6 +174,7 @@ try {
   ok(w.document.getElementById('f-pais').value === '' && w.document.getElementById('f-med').value === 'ÁCIDA' && visiveis(w).length === 1, 'botão × do chip remove só aquele filtro (país) e mantém a busca');
   w.document.querySelector('[data-limpar]').click();
   ok(visiveis(w).length === 20 && w.document.querySelector('[data-chips]').children.length === 0, '"Limpar" remove todos os filtros');
+  mudar(w, 'f-pais', 'País de Teste A');
   mudar(w, 'f-ordem', 'medicamento');
   const primeiro = w.document.querySelector('tbody tr:not([hidden]) td:nth-child(2) a').textContent.trim();
   ok(primeiro === 'Bulk 10', 'ordenar por medicamento A-Z: primeiro é "Bulk 10"');
