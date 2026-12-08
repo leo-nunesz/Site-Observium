@@ -8,7 +8,7 @@ import { slugify, formatarData } from '../lib/texto';
 import BoletimDestaque from '../components/BoletimDestaque.astro';
 import { organizar } from '../lib/boletins';
 
-const alertas = porDataDesc(await publicados('alertas'), 'data_autoridade').slice(0, 6);
+const alertas = porDataDesc(await publicados('alertas'), 'data_autoridade').slice(0, 1);
 const artigos = porDataDesc(await publicados('artigos')).slice(0, 3);
 const { atual: boletimAtual, anteriores: boletinsAnteriores } = organizar(await publicados('boletins'));
 const jsonld = {
@@ -33,7 +33,7 @@ const jsonld = {
         </div>
       </div>
       <div class="painel">
-        <h2>Alertas terapêuticos recentes</h2>
+        <h2>Alerta terapêutico recente</h2>
         {alertas.length === 0
           ? <p class="vazio">Nenhum alerta publicado ainda.</p>
           : <ul class="lista-linhas">{alertas.map((a) => (

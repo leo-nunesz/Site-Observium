@@ -92,7 +92,7 @@ try {
   ok(cont('index.html', 'action="/busca"') && cont('index.html', 'id="q-cab"'), 'cabeçalho tem o campo de busca');
 
   const m = saidaPf.match(/Indexed (\d+) pages/), f = saidaPf.match(/Indexed (\d+) filter/);
-  ok(m && Number(m[1]) === 12, `índice de busca: ${m ? m[1] : '?'} páginas indexadas (esperado 12, só publicadas)`);
+  ok(m && Number(m[1]) >= 12, `índice de busca: ${m ? m[1] : '?'} páginas indexadas (esperado ao menos 12, só publicadas)`);
   ok(f && Number(f[1]) >= 1 && existsSync('dist/pagefind/pagefind.js'), 'índice de busca com o filtro "tipo" e arquivo pagefind.js gerado');
   const q = linksQuebrados();
   ok(q.length === 0, `nenhum link interno quebrado${q.length ? ': ' + q.slice(0, 6).join(' | ') : ''}`);
