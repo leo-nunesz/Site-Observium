@@ -74,7 +74,8 @@ try {
   ok((bl.match(/Edição atual/g) || []).length === 1 && bl.includes('TESTE zz-bol</a>'), 'lista: exatamente uma "Edição atual", a regular mais recente');
   ok(bl.includes('Edições anteriores') && bl.includes('>2025<') && bl.includes('TESTE zz-bol-old'), 'lista: edições anteriores agrupadas por ano');
   ok(bl.includes('Edições especiais') && bl.includes('TESTE zz-bol-esp'), 'lista: edições especiais em grupo próprio');
-  ok((bl.match(/class="cartao-boletim"/g) || []).length === 2, 'lista: a atual não se repete entre os cartões');
+  const cartoesBoletim = bl.split('class="cartao-boletim"').slice(1);
+  ok(cartoesBoletim.length >= 2 && cartoesBoletim.every((c) => !c.includes('href="/conteudo/boletim/zz-bol"')), 'lista: a atual não se repete entre os cartões');
   const be = ler('conteudo/boletim/zz-bol/index.html');
   ok(be.includes('Ler o PDF') && be.includes('Baixar o PDF') && be.includes('download') && be.includes('/uploads/pdfs/zz-bol.pdf') && be.includes('type="application/pdf"'), 'edição: PDF para ler, baixar e visualizador com alternativa');
   ok(be.includes('Nesta edição') && be.includes('TESTE artigo zz-ar-1') && !be.includes('TESTE artigo zz-ar-3'), 'edição: lista só matérias publicadas (ignora rascunho e referência inexistente)');
